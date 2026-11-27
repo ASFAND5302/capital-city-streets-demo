@@ -207,9 +207,9 @@ const PremiumAudio = (() => {
     if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = null; }
     if (_heartbeatTimer) { clearInterval(_heartbeatTimer); _heartbeatTimer = null; }
     if (_footTimer) { clearInterval(_footTimer); _footTimer = null; }
-    try { if (typeof Music !== 'undefined') Music.stop(true); } catch (e) {}
-    try { if (typeof BlindMusic !== 'undefined') BlindMusic.stop(true); } catch (e) {}
-    try { if (typeof OGAudio !== 'undefined') { OGAudio.stopMusic(false); OGAudio.stopAmbient(false); OGAudio.stopFight(true); } } catch (e) {}
+    // Own only this module's resources. Music.stop() calls us; calling it
+    // back recursively froze menu/story transitions and exhausted the stack.
+    try { if (typeof OGAudio !== 'undefined') OGAudio.stopFootsteps(); } catch (e) {}
     currentLocation = null;
     currentIntensity = 0;
     console.log('[PremiumAudio] All stopped - leaks fixed');

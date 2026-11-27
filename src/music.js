@@ -12,8 +12,8 @@ const Music = (() => {
   let ctx = null, master = null, musicGain = null, duckG = null, lpF = null;
   let mood = null, timer = null, nextBar = 0, barIdx = 0;
   let INTEN = 1;
-  let volM = parseFloat(localStorage.getItem('ccs-musvol') ?? '1') || 1;
-  let ambV = parseFloat(localStorage.getItem('ccs-ambvol') ?? '1') || 1;
+  let volM = (() => { const v = parseFloat(localStorage.getItem('ccs-musvol') ?? '1'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; })();
+  let ambV = (() => { const v = parseFloat(localStorage.getItem('ccs-ambvol') ?? '1'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; })();
   let isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   let mobileUnlocked = false;
 
@@ -410,8 +410,10 @@ const Music = (() => {
     }
   }
 
+  let stopGeneration = 0;
   function play(id) {
     if (!MOODS[id]) return;
+    stopGeneration++;
     try {
       if (typeof OGAudio !== 'undefined' && OGAudio.isEnabled()) {
         const hasReal = OGAudio.playMood(id);
@@ -644,6 +646,7 @@ const Music = (() => {
 
   // BUG FIX: stop() now properly clears timer, ambience, heartbeat, no overlap
   function stop(hard = false) {
+    const stopToken = ++stopGeneration;
     console.log(`[Music] Stop called - hard=${hard} - fixing lobby music bug`);
     if (timer) { clearInterval(timer); timer = null; }
     mood = null; barIdx = 0; nextBar = 0;
@@ -661,7 +664,7 @@ const Music = (() => {
           musicGain.gain.setTargetAtTime(0.0001, t, hard ? 0.15 : 0.45);
         }
         if (hard) {
-          setTimeout(() => { try { ctx.suspend(); } catch (e) {} }, 200);
+          setTimeout(() => { if (stopToken === stopGeneration) { try { ctx.suspend(); } catch (e) {} } }, 200);
         } else {
           ctx.suspend().catch(() => {});
         }

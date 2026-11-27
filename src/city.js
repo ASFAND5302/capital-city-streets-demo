@@ -17,7 +17,7 @@
 const CityMode = (() => {
   const $ = sel => document.querySelector(sel);
   const CELL = 44;
-  const BUILD = 'v5.4';   // open-world step 1: map foundation
+  const BUILD = 'v5.10';   // open-world step 1: map foundation
   const VOICE = { pitch: 1.1, rate: 1.15, slot: 1 }; // Smart Glasses voice
   const BONNIE = { pitch: 1.45, rate: 1.08, slot: 10, gender: 'female', _charId: 'bonnie' }; // Bonnie voice
   // Location-specific music: now each district and POI has its own music field in city.json
@@ -73,6 +73,8 @@ const CityMode = (() => {
 
   let city = null;
   let active = false;
+  let citySession = 0;
+  let gotoPage = 0;
   let pos = { x: 0, y: 0 };
   let riding = false;
   let marker = null;
@@ -340,8 +342,12 @@ const CityMode = (() => {
     if (marker) line += ' ' + markerStatus();
     sayNav(line, riding ? BONNIE : VOICE);
     if (marker && marker.x === pos.x && marker.y === pos.y) {
-      marker = null; saveState(); stopBeacon();
-      setTimeout(() => say('You have reached your marker. Marker cleared.', riding ? BONNIE : VOICE), 1600);
+      marker = null; saveState(); stopBeacon(); paintHUD(); City3D.setMarker(null);
+      const session = citySession, reachedX = pos.x, reachedY = pos.y;
+      setTimeout(() => {
+        if (active && session === citySession && !marker && pos.x === reachedX && pos.y === reachedY)
+          say('You have reached your marker. Marker cleared.', riding ? BONNIE : VOICE);
+      }, 1600);
     }
   }
 
@@ -401,14 +407,19 @@ const CityMode = (() => {
   }
 
   /* Go-to menu: hear a numbered landmark list, press its number. */
+  function announceGoto() {
+    const pages = Math.max(1, Math.ceil(city.pois.length / 9));
+    gotoPage = (gotoPage + pages) % pages;
+    gotoOptions = city.pois.slice(gotoPage * 9, gotoPage * 9 + 9);
+    const letters = 'ABCDEFGHI';
+    say(`Go to. Page ${gotoPage + 1} of ${pages}. ` +
+      gotoOptions.map((p, i) => `${letters[i]} or ${i + 1} for ${p.name}`).join('. ') +
+      '. Use right bracket or Page Down for next page, left bracket or Page Up for previous. Press 0 or Escape to cancel.');
+  }
   function openGoto() {
     if (gotoActive) { gotoActive = false; return say('Go-to cancelled.'); }
-    gotoOptions = city.pois.slice(0, 9);
-    gotoActive = true;
-    SFX.play('ping');
-    const letters = 'ABCDEFGHI';
-    say('Go to. ' + gotoOptions.map((p, i) => `${letters[i]} for ${p.name}`).join('. ') +
-      '. Press its letter or number to set a marker there. Press 0 or G to go back.');
+    gotoActive = true; gotoPage = 0;
+    SFX.play('ping'); announceGoto();
   }
   function pickGoto(n) {
     const p = gotoOptions[n - 1];
@@ -453,9 +464,10 @@ const CityMode = (() => {
     if (Math.random() > 0.35) return;
     lastEncMove = moveCount;
     const enc = ENCOUNTERS[Math.floor(Math.random() * ENCOUNTERS.length)];
+    const session = citySession;
     setTimeout(() => {
-      if (!active) return;
-      try { if (enc.fx) Economy.apply(enc.fx); } catch (e) {}
+      if (!active || session !== citySession) return;
+      try { if (enc.fx) { Economy.apply(enc.fx); Economy.save(); } } catch (e) {}
       try { if (enc.sfx) SFX.play(enc.sfx); } catch (e) {}
       try { paintHUD(); } catch (e) {}
       say(enc.text);
@@ -668,7 +680,7 @@ const CityMode = (() => {
     if (riding) {
       SFX.startEngine();
       SFX.play('success');
-      say('Bonnie rolls up. Riding — three blocks with every step. Press B to stop.', BONNIE);
+      say('Bonnie rolls up. Riding up to three blocks, stopping at landmarks, markers and district boundaries. Press B to stop.', BONNIE);
     } else {
       SFX.stopEngine();
       say('You step out of Bonnie. On foot again.', BONNIE);
@@ -731,7 +743,7 @@ const CityMode = (() => {
 
   /* ---------- persistence ---------- */
   function saveState() {
-    localStorage.setItem('ccs-city', JSON.stringify({ x: pos.x, y: pos.y, riding, marker }));
+    try { localStorage.setItem('ccs-city', JSON.stringify({ x: pos.x, y: pos.y, riding, marker })); } catch (e) {}
   }
   function loadState() {
     // Always establish a valid fresh spawn before attempting an older save.
@@ -758,6 +770,7 @@ const CityMode = (() => {
       TTS.interrupt('The city map could not be loaded. Please try free roam again from the menu.', VOICE);
       return;
     }
+    citySession++;
     loadState();
     lastPoiId = null;
     lastSigPoi = null;
@@ -894,6 +907,7 @@ const CityMode = (() => {
   function exit() {
     if (!active) return;
     active = false;
+    citySession++;
     stopBeacon();
     saveState();
     TTS.stop();
@@ -909,11 +923,16 @@ const CityMode = (() => {
     if (!active) return;
     const K = e.key;
 
-    // Go-to menu listens for a landmark letter or number, 0 goes back
+    // The destination picker is modal: no movement, paid interactions or repeats leak through.
     if (gotoActive) {
-      if (/^[1-9]$/.test(K)) { e.preventDefault(); pickGoto(Number(K)); return; }
-      if (/^[a-iA-I]$/.test(K)) { e.preventDefault(); pickGoto(K.toUpperCase().charCodeAt(0) - 64); return; }
-      if (K === '0') { e.preventDefault(); gotoActive = false; say('Go-to cancelled. Back to the streets.'); return; }
+      e.preventDefault();
+      if (e.repeat) return;
+      if (K === '0' || K === 'Escape') { gotoActive = false; say('Go-to cancelled. Back to the streets.'); return; }
+      if (K === ']' || K === 'PageDown') { gotoPage++; announceGoto(); return; }
+      if (K === '[' || K === 'PageUp') { gotoPage--; announceGoto(); return; }
+      if (/^[1-9]$/.test(K)) { pickGoto(Number(K)); return; }
+      if (/^[a-iA-I]$/.test(K)) { pickGoto(K.toUpperCase().charCodeAt(0) - 64); return; }
+      return;
     }
 
     // v5.3: only movement auto-repeats — holding Enter/B/T must not machine-gun

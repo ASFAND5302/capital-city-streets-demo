@@ -22,6 +22,7 @@ const TTS = (() => {
   let isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   let voicesLoaded = false;
   let audioUnlocked = false;
+  let pendingResolve = null; // cancellation must release callers awaiting narration
   let speakGen = 0; // generation token: each new request invalidates older ones
   let assigned = {};
 
@@ -206,6 +207,8 @@ const TTS = (() => {
      Chrome's speech engine stuck and dropped the next utterance. */
   function hardStop() {
     speakGen++; // invalidate everything pending
+    const release = pendingResolve; pendingResolve = null;
+    if (release) release();
     clearTimeout(interruptTimer); interruptTimer = null;
     clearTimeout(chunkTimer); chunkTimer = null;
     clearTimeout(watchdogTimer); watchdogTimer = null;
@@ -228,9 +231,11 @@ const TTS = (() => {
     const finish = () => {
       if (done) return;
       done = true;
-      clearTimeout(chunkTimer); chunkTimer = null;
-      clearTimeout(watchdogTimer); watchdogTimer = null;
-      setTimeout(() => duckAll(false), isMobile ? 300 : 200);
+      if (gen === speakGen) {
+        clearTimeout(chunkTimer); chunkTimer = null;
+        clearTimeout(watchdogTimer); watchdogTimer = null;
+        setTimeout(() => { if (gen === speakGen) duckAll(false); }, isMobile ? 300 : 200);
+      }
       resolve();
     };
 
@@ -299,7 +304,15 @@ const TTS = (() => {
     if (isMobile && !voicesLoaded) loadVoices();
     hardStop();
     const gen = speakGen;
-    return new Promise(resolve => {
+    return new Promise(done => {
+      let settled = false;
+      const resolve = () => {
+        if (settled) return;
+        settled = true;
+        if (pendingResolve === resolve) pendingResolve = null;
+        done();
+      };
+      pendingResolve = resolve;
       clearTimeout(interruptTimer);
       interruptTimer = setTimeout(() => {
         interruptTimer = null;

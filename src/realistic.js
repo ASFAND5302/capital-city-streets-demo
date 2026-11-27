@@ -18,7 +18,7 @@ const Realistic = (() => {
   let ctx = null;
   let buffers = {};
   let enabled = localStorage.getItem('ccs-realistic') !== '0';
-  let vol = parseFloat(localStorage.getItem('ccs-real-vol') ?? '0.9') || 0.9;
+  let vol = (() => { const v = parseFloat(localStorage.getItem('ccs-real-vol') ?? '0.9'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.9; })();
   let isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   let mobileUnlocked = false;
   let masterGain = null;

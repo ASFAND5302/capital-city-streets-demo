@@ -164,6 +164,14 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  e.apply({setFlag:'seraBond'});await scene('epilogue_choice');await choose('Return to the island');await choose('Stay on the porch');
  ok(e.state.flags.seraQuiet&&e.state.flags.seraBond,'bonded Sera route supports optional quiet scene');await choose('Return to the porch');
  ok(g._current().scene==='epilogue_sera','quiet scene returns to original epilogue');await choose('Stay for the sunset');ok(g._current().scene==='the_end','original sunset still reaches final screen');
+ // v5.10: How to Play must not alter story progress or the saved trail.
+ reset();e.apply({cc:987});await scene('corner_store');await choose('Haggle');
+ const savedBeforeHelp=JSON.stringify(e.state);g.toMenu();g.play('help');await settle();await advance(500);
+ ok(JSON.stringify(e.state)===savedBeforeHelp,'help does not overwrite scene, history, items or money');
+ g.toMenu();e.load();g.play(e.state.scene);await settle();await advance(500);
+ ok(g._current().scene==='store_haggle','continue after help resumes correct story scene');
+ g._key('escape');ok(g.exitArmed(),'Escape arms exit prompt');g._key('escape');ok(!g.exitArmed()&&!el('game').hidden,'second Escape cancels exit');
+ g.play('deleted-scene');await settle();ok(g._current().scene==='intro','missing scene falls back safely');
  // Cross-scene cost, damage and chance outcomes replay without charging again.
  const fixture={scenes:{a:{location:'A',nodes:[{choices:[{label:'Pay and enter',goto:'b',effects:{cc:-50,health:-5,addItem:'pass'},chance:{fail:0}}]}]},b:{location:'B',nodes:[{choices:[{label:'Stay',goto:'b'}]}]}}};
  reset();g._set(fixture);e.apply({cc:200});g._show('a');await settle();await advance(500);const pay=fixture.scenes.a.nodes[0].choices[0];

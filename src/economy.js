@@ -30,7 +30,7 @@ const Economy = (() => {
   function apply(fx = {}) {
     if (!fx) return;
     if (typeof fx.cc === 'number') s.cc = Math.max(0, s.cc + fx.cc);
-    if (typeof fx.health === 'number') s.health = Math.min(s.maxHealth, s.health + fx.health);
+    if (typeof fx.health === 'number') s.health = Math.max(0, Math.min(s.maxHealth, s.health + fx.health));
     if (typeof fx.heat === 'number') s.heat = Math.max(0, s.heat + fx.heat);
     if (typeof fx.level === 'number') s.level = Math.max(s.level, fx.level);
     if (fx.setFlag) s.flags[fx.setFlag] = true;
@@ -63,15 +63,30 @@ const Economy = (() => {
     get state() { return s; },
     apply, test, notify,
     onChange(fn) { listeners.push(fn); },
-    save() { localStorage.setItem('ccs-save', JSON.stringify(s)); },
+    save() { try { localStorage.setItem('ccs-save', JSON.stringify(s)); return true; } catch (e) { return false; } },
     load() {
       try {
         const raw = localStorage.getItem('ccs-save');
-        if (raw) { s = { ...DEFAULTS(), ...JSON.parse(raw) }; notify(); return true; }
-      } catch (e) {}
-      return false;
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+        const clean = { ...DEFAULTS(), ...data };
+        const finite = (v, fallback) => typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+        clean.maxHealth = Math.max(1, finite(data.maxHealth, 100));
+        clean.health = Math.max(0, Math.min(clean.maxHealth, finite(data.health, 100)));
+        clean.cc = Math.max(0, finite(data.cc, 0));
+        clean.heat = Math.max(0, finite(data.heat, 0));
+        clean.level = Math.max(1, finite(data.level, 1));
+        clean.flags = data.flags && typeof data.flags === 'object' && !Array.isArray(data.flags) ? { ...data.flags } : {};
+        clean.items = Array.isArray(data.items) ? [...new Set(data.items.filter(i => typeof i === 'string'))] : [];
+        clean.scene = typeof data.scene === 'string' ? data.scene : null;
+        clean.storyNodeIndex = Number.isInteger(data.storyNodeIndex) && data.storyNodeIndex >= 0 ? data.storyNodeIndex : 0;
+        clean.storyHistory = Array.isArray(data.storyHistory) ? data.storyHistory : [];
+        clean.storyActions = data.storyActions && typeof data.storyActions === 'object' && !Array.isArray(data.storyActions) ? data.storyActions : {};
+        s = clean; notify(); return true;
+      } catch (e) { return false; }
     },
-    hasSave() { return !!localStorage.getItem('ccs-save'); },
-    reset() { s = DEFAULTS(); localStorage.removeItem('ccs-save'); notify(); },
+    hasSave() { try { return !!localStorage.getItem('ccs-save'); } catch (e) { return false; } },
+    reset() { s = DEFAULTS(); try { localStorage.removeItem('ccs-save'); } catch (e) {} notify(); },
   };
 })();

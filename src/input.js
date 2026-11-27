@@ -103,6 +103,9 @@ const Input = (() => {
         if (!list.length) return;
         e.preventDefault(); focusChoice(index - 1 >= 0 ? index - 1 : list.length - 1); break;
       case 'Enter': case ' ': {
+        if (Game.exitArmed && Game.exitArmed()) {
+          e.preventDefault(); Game.doExit(); return;
+        }
         // while the story is narrating, Enter/Space skips straight to choices
         if (Game.isSpeaking()) {
           e.preventDefault();

@@ -14,6 +14,8 @@ const OGAudio = (() => {
   let ambientEl = null;
   let ambientGain = null;
   let currentTrack = null;
+  let musicGeneration = 0;
+  let musicStopping = false;
   let currentChapter = null;
   let currentAmbient = null;
   let sfxBuffers = {};
@@ -24,8 +26,8 @@ const OGAudio = (() => {
   let mobileUnlocked = false;
   let isDucked = false;
   
-  let musVol = parseFloat(localStorage.getItem('ccs-oga-musvol') ?? '0.38') || 0.38;
-  let sfxVol = parseFloat(localStorage.getItem('ccs-oga-sfxvol') ?? '0.75') || 0.75;
+  let musVol = (() => { const v = parseFloat(localStorage.getItem('ccs-oga-musvol') ?? '0.38'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.38; })();
+  let sfxVol = (() => { const v = parseFloat(localStorage.getItem('ccs-oga-sfxvol') ?? '0.75'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.75; })();
 
   function ac() {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -288,8 +290,9 @@ const OGAudio = (() => {
     if (!track) return false;
     try {
       const el = ensureMusicEl();
-      const isSame = currentTrack === trackId && !el.paused;
+      const isSame = currentTrack === trackId && !el.paused && !musicStopping;
       if (isSame && !opts.force) return true;
+      const generation = ++musicGeneration; musicStopping = false;
       const isFightTrack = trackId.includes('fight');
       const softVol = isFightTrack ? musVol * 0.82 : musVol * 0.38;
       // BUG FIX: Cancel any scheduled fade before crossfade
@@ -298,8 +301,10 @@ const OGAudio = (() => {
         const a = ac();
         musicGain.gain.setTargetAtTime(0.0001, a.currentTime, 0.35);
         setTimeout(() => {
+          if (generation !== musicGeneration) return;
           el.src = track.file; el.load();
           el.play().then(() => {
+            if (generation !== musicGeneration) return;
             if (musicGain) {
               musicGain.gain.cancelScheduledValues(a.currentTime);
               const finalVol = isDucked ? softVol * 0.32 : softVol;
@@ -325,7 +330,7 @@ const OGAudio = (() => {
     if (!enabled) return false;
     const vibe = CHAPTER_VIBE[chapterNum];
     if (!vibe) return false;
-    if (currentChapter === chapterNum && currentTrack === vibe.main) return true;
+    if (currentChapter === chapterNum && currentTrack === vibe.main && !musicStopping) return true;
     currentChapter = chapterNum;
     console.log(`[OGAudio] Chapter ${chapterNum} vibe: ${vibe.desc}`);
     return playTrack(vibe.main, { crossfade: true });
@@ -401,12 +406,9 @@ const OGAudio = (() => {
 
   // BUG FIX: stopMusic now hard stops all, clears track, prevents lobby music bug
   function stopMusic(hardOrFade = true) {
-    const hard = hardOrFade === true ? false : hardOrFade === false ? true : false; // true=hard false, false=hard true for compat
-    const isHard = hardOrFade === false || hardOrFade === true && typeof hardOrFade === 'boolean' && hardOrFade === false ? true : hardOrFade === true ? false : hardOrFade;
-    // Actually interpret: if fade param true means fade, false means hard. So hard = !fade
-    const actuallyHard = hardOrFade === false || hardOrFade === true && typeof hardOrFade === 'boolean' && hardOrFade === true ? false : hardOrFade === true ? true : false;
-    // Simplify: if caller passes true = fade, false = hard immediate
-    const fade = hardOrFade === true ? true : hardOrFade === false ? false : true;
+    // Legacy API: true fades, false stops immediately.
+    const fade = hardOrFade !== false;
+    const generation = ++musicGeneration; musicStopping = true;
     const hardStop = !fade;
     
     console.log(`[OGAudio] stopMusic called - fade=${fade} hard=${hardStop} - fixing lobby bug`);
@@ -422,6 +424,7 @@ const OGAudio = (() => {
         musicGain.gain.cancelScheduledValues(a.currentTime);
         musicGain.gain.setTargetAtTime(0.0001, a.currentTime, 0.45);
         setTimeout(() => {
+          if (generation !== musicGeneration) return;
           try { musicEl.pause(); musicEl.currentTime = 0; } catch (e) {}
           currentTrack = null; currentChapter = null;
           console.log('[OGAudio] Music faded out - lobby bug fixed');

@@ -966,7 +966,7 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
             },
             {
               "speaker": "glasses",
-              "text": "In the city: L looks around, P is sonar, G is go-to with letters — A for the safehouse, B for the apartment — 0 goes back. M sets a marker, N hears the way, Y turns on a walking beacon, U repeats your trail, B rides Bonnie, J is your journal, C switches 3D and map, I is your case file."
+              "text": "In the city: L looks around, P is sonar, G is go-to with letters — A for the safehouse, B for the apartment — use brackets or Page Up and Page Down for more destinations, 0 or Escape cancels. M sets a marker, N hears the way, Y turns on a walking beacon, U repeats your trail, B rides Bonnie, J is your journal, C switches 3D and map, I is your case file."
             },
             {
               "speaker": "glasses",
@@ -9042,6 +9042,7 @@ const TTS = (() => {
   let isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   let voicesLoaded = false;
   let audioUnlocked = false;
+  let pendingResolve = null; // cancellation must release callers awaiting narration
   let speakGen = 0; // generation token: each new request invalidates older ones
   let assigned = {};
 
@@ -9226,6 +9227,8 @@ const TTS = (() => {
      Chrome's speech engine stuck and dropped the next utterance. */
   function hardStop() {
     speakGen++; // invalidate everything pending
+    const release = pendingResolve; pendingResolve = null;
+    if (release) release();
     clearTimeout(interruptTimer); interruptTimer = null;
     clearTimeout(chunkTimer); chunkTimer = null;
     clearTimeout(watchdogTimer); watchdogTimer = null;
@@ -9248,9 +9251,11 @@ const TTS = (() => {
     const finish = () => {
       if (done) return;
       done = true;
-      clearTimeout(chunkTimer); chunkTimer = null;
-      clearTimeout(watchdogTimer); watchdogTimer = null;
-      setTimeout(() => duckAll(false), isMobile ? 300 : 200);
+      if (gen === speakGen) {
+        clearTimeout(chunkTimer); chunkTimer = null;
+        clearTimeout(watchdogTimer); watchdogTimer = null;
+        setTimeout(() => { if (gen === speakGen) duckAll(false); }, isMobile ? 300 : 200);
+      }
       resolve();
     };
 
@@ -9319,7 +9324,15 @@ const TTS = (() => {
     if (isMobile && !voicesLoaded) loadVoices();
     hardStop();
     const gen = speakGen;
-    return new Promise(resolve => {
+    return new Promise(done => {
+      let settled = false;
+      const resolve = () => {
+        if (settled) return;
+        settled = true;
+        if (pendingResolve === resolve) pendingResolve = null;
+        done();
+      };
+      pendingResolve = resolve;
       clearTimeout(interruptTimer);
       interruptTimer = setTimeout(() => {
         interruptTimer = null;
@@ -9749,6 +9762,8 @@ const OGAudio = (() => {
   let ambientEl = null;
   let ambientGain = null;
   let currentTrack = null;
+  let musicGeneration = 0;
+  let musicStopping = false;
   let currentChapter = null;
   let currentAmbient = null;
   let sfxBuffers = {};
@@ -9759,8 +9774,8 @@ const OGAudio = (() => {
   let mobileUnlocked = false;
   let isDucked = false;
   
-  let musVol = parseFloat(localStorage.getItem('ccs-oga-musvol') ?? '0.38') || 0.38;
-  let sfxVol = parseFloat(localStorage.getItem('ccs-oga-sfxvol') ?? '0.75') || 0.75;
+  let musVol = (() => { const v = parseFloat(localStorage.getItem('ccs-oga-musvol') ?? '0.38'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.38; })();
+  let sfxVol = (() => { const v = parseFloat(localStorage.getItem('ccs-oga-sfxvol') ?? '0.75'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.75; })();
 
   function ac() {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -10023,8 +10038,9 @@ const OGAudio = (() => {
     if (!track) return false;
     try {
       const el = ensureMusicEl();
-      const isSame = currentTrack === trackId && !el.paused;
+      const isSame = currentTrack === trackId && !el.paused && !musicStopping;
       if (isSame && !opts.force) return true;
+      const generation = ++musicGeneration; musicStopping = false;
       const isFightTrack = trackId.includes('fight');
       const softVol = isFightTrack ? musVol * 0.82 : musVol * 0.38;
       // BUG FIX: Cancel any scheduled fade before crossfade
@@ -10033,8 +10049,10 @@ const OGAudio = (() => {
         const a = ac();
         musicGain.gain.setTargetAtTime(0.0001, a.currentTime, 0.35);
         setTimeout(() => {
+          if (generation !== musicGeneration) return;
           el.src = track.file; el.load();
           el.play().then(() => {
+            if (generation !== musicGeneration) return;
             if (musicGain) {
               musicGain.gain.cancelScheduledValues(a.currentTime);
               const finalVol = isDucked ? softVol * 0.32 : softVol;
@@ -10060,7 +10078,7 @@ const OGAudio = (() => {
     if (!enabled) return false;
     const vibe = CHAPTER_VIBE[chapterNum];
     if (!vibe) return false;
-    if (currentChapter === chapterNum && currentTrack === vibe.main) return true;
+    if (currentChapter === chapterNum && currentTrack === vibe.main && !musicStopping) return true;
     currentChapter = chapterNum;
     console.log(`[OGAudio] Chapter ${chapterNum} vibe: ${vibe.desc}`);
     return playTrack(vibe.main, { crossfade: true });
@@ -10136,12 +10154,9 @@ const OGAudio = (() => {
 
   // BUG FIX: stopMusic now hard stops all, clears track, prevents lobby music bug
   function stopMusic(hardOrFade = true) {
-    const hard = hardOrFade === true ? false : hardOrFade === false ? true : false; // true=hard false, false=hard true for compat
-    const isHard = hardOrFade === false || hardOrFade === true && typeof hardOrFade === 'boolean' && hardOrFade === false ? true : hardOrFade === true ? false : hardOrFade;
-    // Actually interpret: if fade param true means fade, false means hard. So hard = !fade
-    const actuallyHard = hardOrFade === false || hardOrFade === true && typeof hardOrFade === 'boolean' && hardOrFade === true ? false : hardOrFade === true ? true : false;
-    // Simplify: if caller passes true = fade, false = hard immediate
-    const fade = hardOrFade === true ? true : hardOrFade === false ? false : true;
+    // Legacy API: true fades, false stops immediately.
+    const fade = hardOrFade !== false;
+    const generation = ++musicGeneration; musicStopping = true;
     const hardStop = !fade;
     
     console.log(`[OGAudio] stopMusic called - fade=${fade} hard=${hardStop} - fixing lobby bug`);
@@ -10157,6 +10172,7 @@ const OGAudio = (() => {
         musicGain.gain.cancelScheduledValues(a.currentTime);
         musicGain.gain.setTargetAtTime(0.0001, a.currentTime, 0.45);
         setTimeout(() => {
+          if (generation !== musicGeneration) return;
           try { musicEl.pause(); musicEl.currentTime = 0; } catch (e) {}
           currentTrack = null; currentChapter = null;
           console.log('[OGAudio] Music faded out - lobby bug fixed');
@@ -10397,7 +10413,7 @@ const Realistic = (() => {
   let ctx = null;
   let buffers = {};
   let enabled = localStorage.getItem('ccs-realistic') !== '0';
-  let vol = parseFloat(localStorage.getItem('ccs-real-vol') ?? '0.9') || 0.9;
+  let vol = (() => { const v = parseFloat(localStorage.getItem('ccs-real-vol') ?? '0.9'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.9; })();
   let isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   let mobileUnlocked = false;
   let masterGain = null;
@@ -11885,8 +11901,8 @@ const Music = (() => {
   let ctx = null, master = null, musicGain = null, duckG = null, lpF = null;
   let mood = null, timer = null, nextBar = 0, barIdx = 0;
   let INTEN = 1;
-  let volM = parseFloat(localStorage.getItem('ccs-musvol') ?? '1') || 1;
-  let ambV = parseFloat(localStorage.getItem('ccs-ambvol') ?? '1') || 1;
+  let volM = (() => { const v = parseFloat(localStorage.getItem('ccs-musvol') ?? '1'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; })();
+  let ambV = (() => { const v = parseFloat(localStorage.getItem('ccs-ambvol') ?? '1'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; })();
   let isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   let mobileUnlocked = false;
 
@@ -12283,8 +12299,10 @@ const Music = (() => {
     }
   }
 
+  let stopGeneration = 0;
   function play(id) {
     if (!MOODS[id]) return;
+    stopGeneration++;
     try {
       if (typeof OGAudio !== 'undefined' && OGAudio.isEnabled()) {
         const hasReal = OGAudio.playMood(id);
@@ -12517,6 +12535,7 @@ const Music = (() => {
 
   // BUG FIX: stop() now properly clears timer, ambience, heartbeat, no overlap
   function stop(hard = false) {
+    const stopToken = ++stopGeneration;
     console.log(`[Music] Stop called - hard=${hard} - fixing lobby music bug`);
     if (timer) { clearInterval(timer); timer = null; }
     mood = null; barIdx = 0; nextBar = 0;
@@ -12534,7 +12553,7 @@ const Music = (() => {
           musicGain.gain.setTargetAtTime(0.0001, t, hard ? 0.15 : 0.45);
         }
         if (hard) {
-          setTimeout(() => { try { ctx.suspend(); } catch (e) {} }, 200);
+          setTimeout(() => { if (stopToken === stopGeneration) { try { ctx.suspend(); } catch (e) {} } }, 200);
         } else {
           ctx.suspend().catch(() => {});
         }
@@ -12766,9 +12785,9 @@ const PremiumAudio = (() => {
     if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = null; }
     if (_heartbeatTimer) { clearInterval(_heartbeatTimer); _heartbeatTimer = null; }
     if (_footTimer) { clearInterval(_footTimer); _footTimer = null; }
-    try { if (typeof Music !== 'undefined') Music.stop(true); } catch (e) {}
-    try { if (typeof BlindMusic !== 'undefined') BlindMusic.stop(true); } catch (e) {}
-    try { if (typeof OGAudio !== 'undefined') { OGAudio.stopMusic(false); OGAudio.stopAmbient(false); OGAudio.stopFight(true); } } catch (e) {}
+    // Own only this module's resources. Music.stop() calls us; calling it
+    // back recursively froze menu/story transitions and exhausted the stack.
+    try { if (typeof OGAudio !== 'undefined') OGAudio.stopFootsteps(); } catch (e) {}
     currentLocation = null;
     currentIntensity = 0;
     console.log('[PremiumAudio] All stopped - leaks fixed');
@@ -12906,6 +12925,9 @@ const Input = (() => {
         if (!list.length) return;
         e.preventDefault(); focusChoice(index - 1 >= 0 ? index - 1 : list.length - 1); break;
       case 'Enter': case ' ': {
+        if (Game.exitArmed && Game.exitArmed()) {
+          e.preventDefault(); Game.doExit(); return;
+        }
         // while the story is narrating, Enter/Space skips straight to choices
         if (Game.isSpeaking()) {
           e.preventDefault();
@@ -12990,7 +13012,7 @@ const Economy = (() => {
   function apply(fx = {}) {
     if (!fx) return;
     if (typeof fx.cc === 'number') s.cc = Math.max(0, s.cc + fx.cc);
-    if (typeof fx.health === 'number') s.health = Math.min(s.maxHealth, s.health + fx.health);
+    if (typeof fx.health === 'number') s.health = Math.max(0, Math.min(s.maxHealth, s.health + fx.health));
     if (typeof fx.heat === 'number') s.heat = Math.max(0, s.heat + fx.heat);
     if (typeof fx.level === 'number') s.level = Math.max(s.level, fx.level);
     if (fx.setFlag) s.flags[fx.setFlag] = true;
@@ -13023,16 +13045,31 @@ const Economy = (() => {
     get state() { return s; },
     apply, test, notify,
     onChange(fn) { listeners.push(fn); },
-    save() { localStorage.setItem('ccs-save', JSON.stringify(s)); },
+    save() { try { localStorage.setItem('ccs-save', JSON.stringify(s)); return true; } catch (e) { return false; } },
     load() {
       try {
         const raw = localStorage.getItem('ccs-save');
-        if (raw) { s = { ...DEFAULTS(), ...JSON.parse(raw) }; notify(); return true; }
-      } catch (e) {}
-      return false;
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+        const clean = { ...DEFAULTS(), ...data };
+        const finite = (v, fallback) => typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+        clean.maxHealth = Math.max(1, finite(data.maxHealth, 100));
+        clean.health = Math.max(0, Math.min(clean.maxHealth, finite(data.health, 100)));
+        clean.cc = Math.max(0, finite(data.cc, 0));
+        clean.heat = Math.max(0, finite(data.heat, 0));
+        clean.level = Math.max(1, finite(data.level, 1));
+        clean.flags = data.flags && typeof data.flags === 'object' && !Array.isArray(data.flags) ? { ...data.flags } : {};
+        clean.items = Array.isArray(data.items) ? [...new Set(data.items.filter(i => typeof i === 'string'))] : [];
+        clean.scene = typeof data.scene === 'string' ? data.scene : null;
+        clean.storyNodeIndex = Number.isInteger(data.storyNodeIndex) && data.storyNodeIndex >= 0 ? data.storyNodeIndex : 0;
+        clean.storyHistory = Array.isArray(data.storyHistory) ? data.storyHistory : [];
+        clean.storyActions = data.storyActions && typeof data.storyActions === 'object' && !Array.isArray(data.storyActions) ? data.storyActions : {};
+        s = clean; notify(); return true;
+      } catch (e) { return false; }
     },
-    hasSave() { return !!localStorage.getItem('ccs-save'); },
-    reset() { s = DEFAULTS(); localStorage.removeItem('ccs-save'); notify(); },
+    hasSave() { try { return !!localStorage.getItem('ccs-save'); } catch (e) { return false; } },
+    reset() { s = DEFAULTS(); try { localStorage.removeItem('ccs-save'); } catch (e) {} notify(); },
   };
 })();
 
@@ -13041,7 +13078,7 @@ const Economy = (() => {
 /* === src/game.js === */
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.9 — scene exploration, Chapter Five batch.
+   v5.10 — regression fixes: cancellation, save safety and controls.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -13084,6 +13121,7 @@ const Game = (() => {
   let lastLocation = null;
   let runId = 0;            // invalidates narration and delayed transitions on navigation
   let lastBackAt = 0;
+  let helpMode = false;
   const HISTORY_LIMIT = 150;
   let optionsTTSTimer = null; // BUG FIX: track options announcement timer
   /* every place gets its own color grade + music vibe, cross-fading as you travel */
@@ -13184,7 +13222,7 @@ const Game = (() => {
     heat.textContent = `🔥 Heat ${s.heat}`;
     const loc = $('#hud-location');
     const sc = current.scene;
-    loc.textContent = '📍 ' + (sc ? (story.scenes[sc].location || '—') : '—');
+    loc.textContent = '📍 ' + (sc ? (story?.scenes[sc]?.location || '—') : '—');
   }
 
   Economy.onChange(paintHUD);
@@ -13231,6 +13269,7 @@ const Game = (() => {
 
   /* Story backtracking keeps discoveries; completed actions never pay twice. */
   function history() {
+    if (helpMode) return [];
     const state = Economy.state;
     if (!Array.isArray(state.storyHistory)) state.storyHistory = [];
     state.storyHistory = state.storyHistory.filter(p => p &&
@@ -13292,10 +13331,12 @@ const Game = (() => {
     if (!scene || !scene.nodes[nodeIndex]) { console.error('Missing scene/node:', sceneId, nodeIndex); return; }
     cancelOptions();
     current = { scene: sceneId, nodeIndex };
-    Economy.state.scene = sceneId;
-    Economy.state.storyNodeIndex = nodeIndex;
+    if (!helpMode) {
+      Economy.state.scene = sceneId;
+      Economy.state.storyNodeIndex = nodeIndex;
+      Economy.save();
+    }
     paintBackButton();
-    Economy.save();
     paintHUD();
     $('#stage').dataset.fx = scene.fx || '';
 
@@ -13642,6 +13683,7 @@ const Game = (() => {
   function toMenu() {
     runId++;
     speaking = false;
+    helpMode = false;
     cancelOptions();
     try { if (typeof TTS !== 'undefined') { if (TTS.hardStop) TTS.hardStop(); else TTS.stop(); } } catch (e) {}
     try { if (typeof RealVoices !== 'undefined') RealVoices.stop(); } catch (e) {}
@@ -13711,8 +13753,7 @@ const Game = (() => {
     }
 
     if (!alreadyDone || isRetryPenalty(choice)) Economy.apply(choice.effects);
-    rememberAction(choice);
-    Economy.save();
+    if (!helpMode) { rememberAction(choice); Economy.save(); }
     // PROFESSIONAL BLIND: Stingers for events (Hades technique)
     try {
       if (typeof BlindMusic !== 'undefined') {
@@ -14000,7 +14041,8 @@ const Game = (() => {
         TTS.interrupt(msg, { _skipReal: true });
       } else {
         armed = false;
-        toMenu();
+        clearTimeout(armTimer);
+        TTS.interrupt('Continuing your case.', { _skipReal: true });
       }
       return;
     }
@@ -14092,12 +14134,18 @@ const Game = (() => {
     cancelOptions();
     runId++;
     speaking = false;
-    if (fresh) {
+    helpMode = sceneId === 'help';
+    if (!story?.scenes[sceneId]) {
+      sceneId = story?.start;
+      if (!story?.scenes[sceneId]) { toMenu(); return; }
+      console.warn('[Game] Unknown saved scene; using story start.');
+    }
+    if (fresh && !helpMode) {
       lastChapter = -1;
       Economy.state.storyHistory = [];
       Economy.state.storyActions = {};
     }
-    if (sceneId !== Economy.state.scene) Economy.state.storyHistory = [];
+    if (!helpMode && sceneId !== Economy.state.scene) Economy.state.storyHistory = [];
     const resumeNode = !fresh && sceneId === Economy.state.scene && Number.isInteger(Economy.state.storyNodeIndex)
       && story.scenes[sceneId]?.nodes[Economy.state.storyNodeIndex] ? Economy.state.storyNodeIndex : 0;
     const hardStopAll = () => {
@@ -15228,7 +15276,7 @@ const City3D = (() => {
 const CityMode = (() => {
   const $ = sel => document.querySelector(sel);
   const CELL = 44;
-  const BUILD = 'v5.4';   // open-world step 1: map foundation
+  const BUILD = 'v5.10';   // open-world step 1: map foundation
   const VOICE = { pitch: 1.1, rate: 1.15, slot: 1 }; // Smart Glasses voice
   const BONNIE = { pitch: 1.45, rate: 1.08, slot: 10, gender: 'female', _charId: 'bonnie' }; // Bonnie voice
   // Location-specific music: now each district and POI has its own music field in city.json
@@ -15284,6 +15332,8 @@ const CityMode = (() => {
 
   let city = null;
   let active = false;
+  let citySession = 0;
+  let gotoPage = 0;
   let pos = { x: 0, y: 0 };
   let riding = false;
   let marker = null;
@@ -15551,8 +15601,12 @@ const CityMode = (() => {
     if (marker) line += ' ' + markerStatus();
     sayNav(line, riding ? BONNIE : VOICE);
     if (marker && marker.x === pos.x && marker.y === pos.y) {
-      marker = null; saveState(); stopBeacon();
-      setTimeout(() => say('You have reached your marker. Marker cleared.', riding ? BONNIE : VOICE), 1600);
+      marker = null; saveState(); stopBeacon(); paintHUD(); City3D.setMarker(null);
+      const session = citySession, reachedX = pos.x, reachedY = pos.y;
+      setTimeout(() => {
+        if (active && session === citySession && !marker && pos.x === reachedX && pos.y === reachedY)
+          say('You have reached your marker. Marker cleared.', riding ? BONNIE : VOICE);
+      }, 1600);
     }
   }
 
@@ -15612,14 +15666,19 @@ const CityMode = (() => {
   }
 
   /* Go-to menu: hear a numbered landmark list, press its number. */
+  function announceGoto() {
+    const pages = Math.max(1, Math.ceil(city.pois.length / 9));
+    gotoPage = (gotoPage + pages) % pages;
+    gotoOptions = city.pois.slice(gotoPage * 9, gotoPage * 9 + 9);
+    const letters = 'ABCDEFGHI';
+    say(`Go to. Page ${gotoPage + 1} of ${pages}. ` +
+      gotoOptions.map((p, i) => `${letters[i]} or ${i + 1} for ${p.name}`).join('. ') +
+      '. Use right bracket or Page Down for next page, left bracket or Page Up for previous. Press 0 or Escape to cancel.');
+  }
   function openGoto() {
     if (gotoActive) { gotoActive = false; return say('Go-to cancelled.'); }
-    gotoOptions = city.pois.slice(0, 9);
-    gotoActive = true;
-    SFX.play('ping');
-    const letters = 'ABCDEFGHI';
-    say('Go to. ' + gotoOptions.map((p, i) => `${letters[i]} for ${p.name}`).join('. ') +
-      '. Press its letter or number to set a marker there. Press 0 or G to go back.');
+    gotoActive = true; gotoPage = 0;
+    SFX.play('ping'); announceGoto();
   }
   function pickGoto(n) {
     const p = gotoOptions[n - 1];
@@ -15664,9 +15723,10 @@ const CityMode = (() => {
     if (Math.random() > 0.35) return;
     lastEncMove = moveCount;
     const enc = ENCOUNTERS[Math.floor(Math.random() * ENCOUNTERS.length)];
+    const session = citySession;
     setTimeout(() => {
-      if (!active) return;
-      try { if (enc.fx) Economy.apply(enc.fx); } catch (e) {}
+      if (!active || session !== citySession) return;
+      try { if (enc.fx) { Economy.apply(enc.fx); Economy.save(); } } catch (e) {}
       try { if (enc.sfx) SFX.play(enc.sfx); } catch (e) {}
       try { paintHUD(); } catch (e) {}
       say(enc.text);
@@ -15879,7 +15939,7 @@ const CityMode = (() => {
     if (riding) {
       SFX.startEngine();
       SFX.play('success');
-      say('Bonnie rolls up. Riding — three blocks with every step. Press B to stop.', BONNIE);
+      say('Bonnie rolls up. Riding up to three blocks, stopping at landmarks, markers and district boundaries. Press B to stop.', BONNIE);
     } else {
       SFX.stopEngine();
       say('You step out of Bonnie. On foot again.', BONNIE);
@@ -15942,7 +16002,7 @@ const CityMode = (() => {
 
   /* ---------- persistence ---------- */
   function saveState() {
-    localStorage.setItem('ccs-city', JSON.stringify({ x: pos.x, y: pos.y, riding, marker }));
+    try { localStorage.setItem('ccs-city', JSON.stringify({ x: pos.x, y: pos.y, riding, marker })); } catch (e) {}
   }
   function loadState() {
     // Always establish a valid fresh spawn before attempting an older save.
@@ -15969,6 +16029,7 @@ const CityMode = (() => {
       TTS.interrupt('The city map could not be loaded. Please try free roam again from the menu.', VOICE);
       return;
     }
+    citySession++;
     loadState();
     lastPoiId = null;
     lastSigPoi = null;
@@ -16105,6 +16166,7 @@ const CityMode = (() => {
   function exit() {
     if (!active) return;
     active = false;
+    citySession++;
     stopBeacon();
     saveState();
     TTS.stop();
@@ -16120,11 +16182,16 @@ const CityMode = (() => {
     if (!active) return;
     const K = e.key;
 
-    // Go-to menu listens for a landmark letter or number, 0 goes back
+    // The destination picker is modal: no movement, paid interactions or repeats leak through.
     if (gotoActive) {
-      if (/^[1-9]$/.test(K)) { e.preventDefault(); pickGoto(Number(K)); return; }
-      if (/^[a-iA-I]$/.test(K)) { e.preventDefault(); pickGoto(K.toUpperCase().charCodeAt(0) - 64); return; }
-      if (K === '0') { e.preventDefault(); gotoActive = false; say('Go-to cancelled. Back to the streets.'); return; }
+      e.preventDefault();
+      if (e.repeat) return;
+      if (K === '0' || K === 'Escape') { gotoActive = false; say('Go-to cancelled. Back to the streets.'); return; }
+      if (K === ']' || K === 'PageDown') { gotoPage++; announceGoto(); return; }
+      if (K === '[' || K === 'PageUp') { gotoPage--; announceGoto(); return; }
+      if (/^[1-9]$/.test(K)) { pickGoto(Number(K)); return; }
+      if (/^[a-iA-I]$/.test(K)) { pickGoto(K.toUpperCase().charCodeAt(0) - 64); return; }
+      return;
     }
 
     // v5.3: only movement auto-repeats — holding Enter/B/T must not machine-gun
@@ -16655,7 +16722,8 @@ const Menu = (() => {
     });
     const initVol = (id, valId, key) => {
       const el = $(id), lab = $(valId);
-      el.value = Math.round((parseFloat(localStorage.getItem(key) ?? '1') || 1) * 100);
+      const saved = parseFloat(localStorage.getItem(key) ?? '1');
+      el.value = Math.round((Number.isFinite(saved) ? Math.max(0, Math.min(1, saved)) : 1) * 100);
       lab.textContent = el.value + '%';
       el.addEventListener('input', e => { lab.textContent = e.target.value + '%'; });
       return el;

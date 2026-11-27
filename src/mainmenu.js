@@ -482,7 +482,8 @@ const Menu = (() => {
     });
     const initVol = (id, valId, key) => {
       const el = $(id), lab = $(valId);
-      el.value = Math.round((parseFloat(localStorage.getItem(key) ?? '1') || 1) * 100);
+      const saved = parseFloat(localStorage.getItem(key) ?? '1');
+      el.value = Math.round((Number.isFinite(saved) ? Math.max(0, Math.min(1, saved)) : 1) * 100);
       lab.textContent = el.value + '%';
       el.addEventListener('input', e => { lab.textContent = e.target.value + '%'; });
       return el;

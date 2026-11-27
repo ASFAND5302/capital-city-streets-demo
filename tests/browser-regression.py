@@ -1,0 +1,70 @@
+"""UI/engine smoke checks with muted narration, not a subjective audio playtest.
+Run local server: python -m http.server 8080 --bind 0.0.0.0
+Then: python tests/browser-regression.py [http://127.0.0.1:8080/index.html]
+Requires: pip install playwright; python -m playwright install --with-deps chromium
+"""
+import asyncio,sys,time
+from playwright.async_api import async_playwright
+URL=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8080/index.html'
+async def main():
+ async with async_playwright() as pw:
+  b=await pw.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage','--disable-webgl'])
+  p=await b.new_page();errors=[];failed=[];checks=0
+  p.on('pageerror',lambda e:errors.append(str(e)))
+  p.on('response',lambda r:failed.append(r.url) if r.status>=400 else None)
+  def check(v,message):
+   nonlocal checks
+   assert v,message;checks+=1
+  await p.add_init_script("localStorage.setItem('ccs-tts','0');localStorage.setItem('ccs-realvoices','0');localStorage.setItem('ccs-musvol','0');localStorage.setItem('ccs-ambvol','0');")
+  await p.goto(URL,wait_until='domcontentloaded')
+  await p.wait_for_function('typeof Game!=="undefined" && Game.story()')
+  await p.evaluate('document.getElementById("splash")?.classList.add("gone");TTS.setEnabled(false);RealVoices.setEnabled(false)')
+  start=time.monotonic();await p.evaluate('Music.stop(true);PremiumAudio.stop()');check(time.monotonic()-start<3,'audio stop returns promptly')
+  check(await p.locator('#set-mus').input_value()=='0','zero music volume restored in UI')
+  # Preserve real DOM/input/engine; suppress music generation during exhaustive scene sweep.
+  await p.evaluate('''for(const obj of [Music,BlindMusic,PremiumAudio,OGAudio,Realistic,SFX])for(const key of Object.keys(obj))if(typeof obj[key]==='function'&&!['isEnabled','setEnabled'].includes(key))obj[key]=()=>{};''')
+  async def show(sid):
+   await p.evaluate('(sid)=>Game.play(sid)',sid)
+   await p.wait_for_function('!Game.isSpeaking() && document.querySelectorAll("#choices .choice").length>0')
+  async def choose(label):
+   await p.wait_for_timeout(470)
+   choice=p.locator('#choices button').filter(has_text=label).first
+   await choice.click(force=True)
+   await p.wait_for_timeout(60)
+   await p.wait_for_function('!Game.isSpeaking()')
+  await p.evaluate('Economy.reset();Economy.apply({cc:1000})');await show('corner_store')
+  await choose('Haggle over the shoebox');before=await p.evaluate('JSON.stringify(Economy.state)')
+  await p.evaluate('Game.toMenu();Game.play("help")');await p.wait_for_function('!Game.isSpeaking()')
+  check(await p.evaluate('JSON.stringify(Economy.state)')==before,'help leaves full save state and history untouched')
+  await p.evaluate('Game.toMenu();Economy.load();Game.play(Economy.state.scene)');await p.wait_for_function('!Game.isSpeaking()')
+  check(await p.evaluate('Economy.state.scene')=='store_haggle','continue resumes story after help')
+  await p.keyboard.press('Escape');await p.keyboard.press('Escape');check(await p.locator('#game').is_visible(),'Escape again keeps playing')
+  await p.keyboard.press('Escape');await p.keyboard.press('Enter');check(await p.locator('#game').is_hidden(),'Enter confirms menu exit')
+  await p.evaluate('localStorage.setItem("ccs-save",JSON.stringify({scene:"missing-scene",flags:null,items:null,health:-9,cc:"oops",storyHistory:"bad"}));Economy.load();Game.play(Economy.state.scene)')
+  await p.wait_for_function('!Game.isSpeaking()')
+  check(await p.evaluate('Economy.state.scene')=='intro','unknown saved scene recovers to start')
+  check(await p.evaluate('Economy.state.health===0&&Economy.state.cc===0&&Array.isArray(Economy.state.items)'),'corrupt save fields normalized')
+  scenes=await p.evaluate('Object.keys(Game.story().scenes)')
+  for sid in scenes:
+   await show(sid);check(await p.locator('#choices .choice').count()>0,'scene renders: '+sid)
+  # Original story path from a new game through all five chapters, with puzzle clues.
+  await p.evaluate('Economy.reset();Math.random=()=>0.99');await show('intro')
+  route=['Put on the Smart Glasses',"Head to Salena's apartment",'Pick the front door lock','Search the writing desk','Keep the note','Search the bookshelf','Take the music box','Examine the bedroom door','Start the jingle','Touch the rosary','Touch the badge','Turn the music box crank','Take the right one','Slip left and counter','Knee up, elbow down','Close the distance','Open the wall safe','Pocket the drive','Melt into the night','Begin Chapter Two','Let Bonnie drive','Walk to the basketball court','Approach the quiet man',"Deal. Let's plan",'Count the heartbeats','Three heartbeats','Smart entry','Duck under','Sidestep and drop','Take the bag','Answer the phone','Drive to Old Chapel','Ask the priest for a fighting loan','Buy The Hurricane','Buy the Iron Chef armor','Open the gate','Begin Chapter Three','Take the coast road','Floor it through','Smoke the alley','Patch her with street plating',"Follow Sam's voice",'Thread the car wash','Pay him the truth','Come in quiet','Enter the casino','Call LOW','Stay professional','Begin Chapter Four','Go in through','Search Marrs','Feint high','Search Cole','Side-step at the last breath',"Check Ruiz's holster",'Close and pin','Enter the code','The order the five','Hunt the Dancer','Strike on the missing','Rush in the silence','Clap once','Take the dry-leaf','Refuse the hand','Move on the whistle','Answer: the precinct evidence','Ask for suite 9','Slide the lobby keycard','Begin Chapter Five','Go quiet over','Cross on the six','Take them in the waltz','Steam-vent distraction','Press: soup, roast, sweet',"Blind the sightline",'EXILE','Walk out to the crew','Stand on Chapel Row']
+  for label in route:await choose(label)
+  check(await p.evaluate('Economy.state.scene')=='the_end','full five-chapter path reaches ending')
+  for label,dest in [('EXECUTION','end_execution'),('FORCED SUICIDE','end_suicide'),('EXILE','end_exile')]:
+   await show('confront');await choose(label);check(await p.evaluate('Economy.state.scene')==dest,'ending choice '+dest)
+  await p.evaluate('Game.toMenu();CityMode.enter()');await p.wait_for_function('CityMode.isActive()')
+  for index in range(22):
+   await p.keyboard.press('g')
+   for _ in range(index//9):await p.keyboard.press(']')
+   await p.keyboard.press(str(index%9+1))
+   state=await p.evaluate('JSON.parse(localStorage.getItem("ccs-city"))');poi=await p.evaluate('(i)=>fetch("data/city.json").then(r=>r.json()).then(d=>d.pois[i])',index)
+   check(state['marker']['x']==poi['x'] and state['marker']['y']==poi['y'],'city destination '+str(index+1))
+  await p.keyboard.press('g');pos=await p.evaluate('localStorage.getItem("ccs-city")');await p.keyboard.press('ArrowUp');check(await p.evaluate('localStorage.getItem("ccs-city")')==pos,'picker blocks movement');await p.keyboard.press('Escape');check(await p.evaluate('CityMode.isActive()'),'picker Escape stays in city')
+  await p.evaluate('CityMode.exit()');await p.wait_for_timeout(300)
+  check(not errors,'uncaught browser errors: '+str(errors))
+  # Ignore optional upstream media downloads only if reported separately; do not hide failures.
+  print({'checks':checks,'scenes_rendered':len(scenes),'full_story_choices':len(route),'uncaught_errors':errors,'http_failures':sorted(set(failed)),'url':URL},flush=True)
+  await b.close()
+asyncio.run(main())

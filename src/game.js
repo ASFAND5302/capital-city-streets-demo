@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.9 — scene exploration, Chapter Five batch.
+   v5.10 — regression fixes: cancellation, save safety and controls.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -43,6 +43,7 @@ const Game = (() => {
   let lastLocation = null;
   let runId = 0;            // invalidates narration and delayed transitions on navigation
   let lastBackAt = 0;
+  let helpMode = false;
   const HISTORY_LIMIT = 150;
   let optionsTTSTimer = null; // BUG FIX: track options announcement timer
   /* every place gets its own color grade + music vibe, cross-fading as you travel */
@@ -143,7 +144,7 @@ const Game = (() => {
     heat.textContent = `🔥 Heat ${s.heat}`;
     const loc = $('#hud-location');
     const sc = current.scene;
-    loc.textContent = '📍 ' + (sc ? (story.scenes[sc].location || '—') : '—');
+    loc.textContent = '📍 ' + (sc ? (story?.scenes[sc]?.location || '—') : '—');
   }
 
   Economy.onChange(paintHUD);
@@ -190,6 +191,7 @@ const Game = (() => {
 
   /* Story backtracking keeps discoveries; completed actions never pay twice. */
   function history() {
+    if (helpMode) return [];
     const state = Economy.state;
     if (!Array.isArray(state.storyHistory)) state.storyHistory = [];
     state.storyHistory = state.storyHistory.filter(p => p &&
@@ -251,10 +253,12 @@ const Game = (() => {
     if (!scene || !scene.nodes[nodeIndex]) { console.error('Missing scene/node:', sceneId, nodeIndex); return; }
     cancelOptions();
     current = { scene: sceneId, nodeIndex };
-    Economy.state.scene = sceneId;
-    Economy.state.storyNodeIndex = nodeIndex;
+    if (!helpMode) {
+      Economy.state.scene = sceneId;
+      Economy.state.storyNodeIndex = nodeIndex;
+      Economy.save();
+    }
     paintBackButton();
-    Economy.save();
     paintHUD();
     $('#stage').dataset.fx = scene.fx || '';
 
@@ -601,6 +605,7 @@ const Game = (() => {
   function toMenu() {
     runId++;
     speaking = false;
+    helpMode = false;
     cancelOptions();
     try { if (typeof TTS !== 'undefined') { if (TTS.hardStop) TTS.hardStop(); else TTS.stop(); } } catch (e) {}
     try { if (typeof RealVoices !== 'undefined') RealVoices.stop(); } catch (e) {}
@@ -670,8 +675,7 @@ const Game = (() => {
     }
 
     if (!alreadyDone || isRetryPenalty(choice)) Economy.apply(choice.effects);
-    rememberAction(choice);
-    Economy.save();
+    if (!helpMode) { rememberAction(choice); Economy.save(); }
     // PROFESSIONAL BLIND: Stingers for events (Hades technique)
     try {
       if (typeof BlindMusic !== 'undefined') {
@@ -959,7 +963,8 @@ const Game = (() => {
         TTS.interrupt(msg, { _skipReal: true });
       } else {
         armed = false;
-        toMenu();
+        clearTimeout(armTimer);
+        TTS.interrupt('Continuing your case.', { _skipReal: true });
       }
       return;
     }
@@ -1051,12 +1056,18 @@ const Game = (() => {
     cancelOptions();
     runId++;
     speaking = false;
-    if (fresh) {
+    helpMode = sceneId === 'help';
+    if (!story?.scenes[sceneId]) {
+      sceneId = story?.start;
+      if (!story?.scenes[sceneId]) { toMenu(); return; }
+      console.warn('[Game] Unknown saved scene; using story start.');
+    }
+    if (fresh && !helpMode) {
       lastChapter = -1;
       Economy.state.storyHistory = [];
       Economy.state.storyActions = {};
     }
-    if (sceneId !== Economy.state.scene) Economy.state.storyHistory = [];
+    if (!helpMode && sceneId !== Economy.state.scene) Economy.state.storyHistory = [];
     const resumeNode = !fresh && sceneId === Economy.state.scene && Number.isInteger(Economy.state.storyNodeIndex)
       && story.scenes[sceneId]?.nodes[Economy.state.storyNodeIndex] ? Economy.state.storyNodeIndex : 0;
     const hardStopAll = () => {
