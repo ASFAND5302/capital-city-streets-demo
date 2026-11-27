@@ -2116,6 +2116,13 @@
               "label": "Take the coast road to the pier",
               "goto": "c3_ambush",
               "sfx": "boat"
+            },
+            {
+              "label": "Stop at Tess’s workbench before taking the road",
+              "goto": "tess_workbench",
+              "effects": {
+                "setFlag": "tessBench"
+              }
             }
           ]
         }
@@ -2252,6 +2259,13 @@
               "effects": {
                 "setFlag": "patched"
               }
+            },
+            {
+              "label": "Ask Bonnie and Tess to explain the damage",
+              "goto": "bonnie_damage_check",
+              "effects": {
+                "setFlag": "bonnieChecked"
+              }
             }
           ]
         }
@@ -2371,6 +2385,13 @@
             {
               "label": "Look around the pier first",
               "goto": "pier_look"
+            },
+            {
+              "label": "Ask Marlow why Salena trusted this pier",
+              "goto": "marlow_account",
+              "effects": {
+                "setFlag": "marlowAccount"
+              }
             }
           ]
         }
@@ -2400,6 +2421,13 @@
             {
               "label": "Watch the far buoy light",
               "goto": "pier_signal"
+            },
+            {
+              "label": "Read the harbor-fee notices by the bait scales",
+              "goto": "pier_fee_board",
+              "effects": {
+                "setFlag": "harborFees"
+              }
             }
           ]
         }
@@ -2463,6 +2491,13 @@
             {
               "label": "Enter the casino",
               "goto": "casino"
+            },
+            {
+              "label": "Walk the public promenade before entering",
+              "goto": "island_promenade",
+              "effects": {
+                "setFlag": "islandWorkers"
+              }
             }
           ]
         }
@@ -2501,6 +2536,13 @@
               "label": "Call LOW — he tapped twice",
               "goto": "dan_clue",
               "sfx": "cash"
+            },
+            {
+              "label": "Listen to the room before playing Dan’s hand",
+              "goto": "casino_listen",
+              "effects": {
+                "setFlag": "casinoListened"
+              }
             }
           ]
         }
@@ -2561,6 +2603,13 @@
             {
               "label": "Stay professional — head for the hotel",
               "goto": "c3_end"
+            },
+            {
+              "label": "Ask Dan what would turn his story into evidence",
+              "goto": "dan_followup",
+              "effects": {
+                "setFlag": "danQuestioned"
+              }
             }
           ]
         }
@@ -2600,7 +2649,7 @@
             },
             {
               "label": "Keep it light — ask about the island",
-              "goto": "c3_end",
+              "goto": "sera_island_talk",
               "effects": {
                 "setFlag": "seraMet"
               }
@@ -2608,6 +2657,20 @@
             {
               "label": "Answer her riddle",
               "goto": "sera_riddle"
+            },
+            {
+              "label": "Ask what she meant by “my wound and my home”",
+              "goto": "sera_history",
+              "effects": {
+                "setFlag": "seraHistory"
+              }
+            },
+            {
+              "label": "Ask Sera for an ordinary memory of Salena",
+              "goto": "sera_salena",
+              "effects": {
+                "setFlag": "seraMemory"
+              }
             }
           ]
         }
@@ -5678,6 +5741,462 @@
             {
               "label": "Rejoin the crew and answer the call",
               "goto": "crew_meet"
+            }
+          ]
+        }
+      ]
+    },
+    "tess_workbench": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "Tess's Workshop",
+      "art": "img/drive.jpg",
+      "music": "workshop",
+      "amb": "room",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Tess sorts sockets by touch, dropping each into a different metal cup. Three small notes, one dull clink. She fishes the wrong size out without looking."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "You always work with your eyes somewhere else?"
+            },
+            {
+              "speaker": "tess",
+              "text": "Eyes lie when the light is bad. Threads don’t. Salena used to sit on that crate and read account numbers while I worked."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Did she say she was in trouble?"
+            },
+            {
+              "speaker": "tess",
+              "text": "She asked me to keep a tank full. That was how she said it. I wish I’d asked another question."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "We can ask the next one together."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the route briefing",
+              "goto": "c3_open"
+            }
+          ]
+        }
+      ]
+    },
+    "bonnie_damage_check": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "Tess's Workshop",
+      "art": "img/drive.jpg",
+      "music": "noir",
+      "amb": "room",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "bonnie",
+              "text": "Before you two start pricing my bones, ask where it hurts."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Where?"
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Left quarter. Steering compensates. Pride has no replacement part."
+            },
+            {
+              "speaker": "tess",
+              "text": "Street plating gets us moving. The expensive plate is protection, not a ticket to the pier. We can finish this without buying it."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Both repair choices remain available subject to your credits. No work has been authorized yet."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Then we decide with a clear head. Not because a price tag tells us to panic."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the repair choices",
+              "goto": "bonnie_damaged"
+            }
+          ]
+        }
+      ]
+    },
+    "marlow_account": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "Harborfront",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "night",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "stoneface",
+              "text": "Before I step aboard, tell me why my sister trusted you."
+            },
+            {
+              "speaker": "marlow",
+              "text": "Didn’t trust the pier. Trusted people who had something to lose if it went quiet. Fish sellers. Deckhands. Me."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A rope knocks the mast behind him. He waits for the knock to pass before he continues."
+            },
+            {
+              "speaker": "marlow",
+              "text": "She asked who paid the harbor fees on the pretty boats. Most people ask who owns them. Different question. Better one."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Where do I look?"
+            },
+            {
+              "speaker": "marlow",
+              "text": "Public board by the bait scales. Copy what’s there. Don’t go lifting papers off a working boat."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Inspect the public harbor-fee board",
+              "goto": "pier_fee_board",
+              "effects": {
+                "setFlag": "harborFees"
+              }
+            },
+            {
+              "label": "Return to Marlow and the boarding choices",
+              "goto": "pier"
+            }
+          ]
+        }
+      ]
+    },
+    "pier_fee_board": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "Harborfront",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "night",
+      "calm": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "The public notice lists berth fees and late payments. Several yacht berths share the same billing reference: municipal hospitality. Their owners’ names are not on this copy."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "City hospitality. Out here."
+            },
+            {
+              "speaker": "glasses",
+              "text": "I have copied the reference. It shows a billing connection, not who approved it. We should not turn a suspicion into a fact."
+            },
+            {
+              "speaker": "tess",
+              "text": "Still worth asking Dan whether gala money ever gets its feet wet."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Keep the wording exact. The paperwork gets a chance to answer later."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the pier and its signals",
+              "goto": "pier_look"
+            },
+            {
+              "label": "Return to Marlow",
+              "goto": "pier"
+            }
+          ]
+        }
+      ]
+    },
+    "island_promenade": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Island",
+      "art": "img/casino.jpg",
+      "music": "sea",
+      "amb": "island",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Past the marina gate, the public promenade runs behind the casino terraces. A laundry cart rattles over the joints. Staff shoes on stone, softer than the music above."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Different island down here."
+            },
+            {
+              "speaker": "tess",
+              "text": "Same island. Different entrance."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A worker asks you to leave the ramp clear. You step aside. She thanks you, then calls to another worker that the last staff ferry must not leave without the kitchen crew."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "People live around the edges of somebody else’s holiday. Let’s not make their night harder."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the casino entrance",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "casino_listen": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "Casino Royale",
+      "art": "img/casino.jpg",
+      "music": "casino",
+      "amb": "club",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "You let the room separate into layers. Chips near your elbow. Ice behind your right shoulder. A carpeted walkway where shoes go quiet."
+            },
+            {
+              "speaker": "dan",
+              "text": "Studying the competition?"
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Studying how loud a room gets when it wants people to stop thinking."
+            },
+            {
+              "speaker": "dan",
+              "text": "Then listen close to my table. I can’t afford a band."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Two taps against the deck. The same small tell, still there beneath all that music. The hand has not been played."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to Dan’s high-low choices",
+              "goto": "casino"
+            }
+          ]
+        }
+      ]
+    },
+    "dan_followup": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "Casino Royale",
+      "art": "img/casino.jpg",
+      "music": "conspiracy",
+      "amb": "club",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "stoneface",
+              "text": "A story about a chief and a mayor is easy to sell. What can I actually check?"
+            },
+            {
+              "speaker": "dan",
+              "text": "Start where I told you. Evidence room. Three signatures. Match the records before you start naming names."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The public harbor board also used a municipal hospitality billing reference. Is that connected to the gala?",
+              "condition": {
+                "flag": "harborFees"
+              }
+            },
+            {
+              "speaker": "dan",
+              "text": "Could be. Could be a clerk hiding ordinary spending under a stupid heading. Keep the copy. Compare it with the ledger before you call it a crime.",
+              "condition": {
+                "flag": "harborFees"
+              }
+            },
+            {
+              "speaker": "tess",
+              "text": "A lead we can test. Better than another grand speech."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Then we keep the distinction. What you say. What we can prove."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the casino floor choices",
+              "goto": "dan_clue"
+            }
+          ]
+        }
+      ]
+    },
+    "sera_history": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "Casino Bar",
+      "art": "img/sera.jpg",
+      "music": "sera",
+      "amb": "island",
+      "calm": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "stoneface",
+              "text": "You called this place your wound. You don’t owe me the story, but I’ll listen if you want to tell it."
+            },
+            {
+              "speaker": "sera",
+              "text": "My mother worked the hotel linen rooms. I learned which stairs guests used and which ones we were meant to disappear down."
+            },
+            {
+              "speaker": "sera",
+              "text": "I left. Came back because leaving a place doesn’t move everyone you love out of it. Some nights I still can’t decide whether that was courage or habit."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Does it have to be one or the other?"
+            },
+            {
+              "speaker": "sera",
+              "text": "Salena asked questions like that. Not to win. To leave you room to answer."
+            },
+            {
+              "speaker": "glasses",
+              "text": "She sets her glass down. You let the quiet belong to her."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the conversation without pressing further",
+              "goto": "sera_meet"
+            },
+            {
+              "label": "Ask about Salena instead",
+              "goto": "sera_salena",
+              "effects": {
+                "setFlag": "seraMemory"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sera_salena": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "Casino Bar",
+      "art": "img/sera.jpg",
+      "music": "sera",
+      "amb": "island",
+      "calm": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "stoneface",
+              "text": "Tell me something about her that won’t belong in a case file."
+            },
+            {
+              "speaker": "sera",
+              "text": "She hated the casino piano. Not the pianist. The same six songs, over and over. One night she left him a request written on a cocktail napkin."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Mama’s song?"
+            },
+            {
+              "speaker": "sera",
+              "text": "He didn’t know it. So she hummed it badly until he found the first phrase. Half the bar complained. She tipped him anyway."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "She always hummed too fast."
+            },
+            {
+              "speaker": "sera",
+              "text": "Yes. She did. For a moment I wondered whether I was remembering that wrong."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Stay at the bar and return to Sera’s choices",
+              "goto": "sera_meet"
+            }
+          ]
+        }
+      ]
+    },
+    "sera_island_talk": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "Casino Bar",
+      "art": "img/sera.jpg",
+      "music": "sera",
+      "amb": "island",
+      "calm": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "sera",
+              "text": "If you want the island without the sales pitch, listen before dawn. No casino music. Ferry horns, gulls, kitchen doors. People going to work."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "And somewhere you go when you need quiet?"
+            },
+            {
+              "speaker": "sera",
+              "text": "The public seawall. No reserved tables. Nobody charges you for staying a little longer."
+            },
+            {
+              "speaker": "glasses",
+              "text": "There is time to continue talking, or finish your business here. Neither choice requires a wager."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "For once, those sound like honest odds."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Stay and return to Sera’s conversation",
+              "goto": "sera_meet"
+            },
+            {
+              "label": "Leave the bar and finish Chapter Three",
+              "goto": "c3_end"
             }
           ]
         }

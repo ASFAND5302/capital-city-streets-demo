@@ -88,6 +88,35 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  ok(g._current().scene==='fight_win','defender detail preserves safe progression');
  await scene('crew_meet');await choose('Stay under the overpass');ok(e.state.flags.crewChecked,'crew pause');await choose('Rejoin the crew');
  ok(g._current().scene==='crew_meet','crew pause keeps original phone option');
+ // v5.7: Chapter Three optional moments preserve the original route and economy.
+ reset();e.apply({cc:2000});await scene('c3_open');await choose('Stop at Tess');
+ ok(e.state.flags.tessBench,'workbench memory logged');await choose('Return to the route');
+ ok(g._current().scene==='c3_open','workbench returns to departure');
+ await scene('bonnie_damaged');await choose('Ask Bonnie and Tess');
+ ok(e.state.cc===2000&&e.state.flags.bonnieChecked&&!e.state.flags.nuclear&&!e.state.flags.patched,'damage inquiry does not authorize or charge repair');
+ await choose('Return to the repair');ok(el('choices').children.some(b=>b.dataset.label.includes('1,500')),'paid repair still offered when affordable');
+ await choose('Authorize nuclear');ok(e.state.cc===500,'repair charges once');g.back();await settle();await advance(500);await choose('Authorize nuclear');
+ ok(e.state.cc===500,'repair revisit cannot charge twice');
+ reset();await scene('bonnie_damaged');await choose('Ask Bonnie and Tess');await choose('Return to the repair');
+ ok(el('choices').children.some(b=>b.dataset.label==='Patch her with street plating'),'free repair remains available');
+ reset();await scene('pier');await choose('Ask Marlow');ok(e.state.flags.marlowAccount,'Marlow account logged');await choose('Inspect the public');
+ ok(e.state.flags.harborFees,'harbor billing clue collected');g._key('journal');ok(spoken.at(-1).includes('copied harbor billing reference'),'harbor evidence in spoken journal');
+ g.back();await settle();await advance(500);ok(g._current().scene==='marlow_account'&&e.state.flags.harborFees,'back retains harbor clue');
+ await choose('Return to Marlow');ok(g._current().scene==='pier','Marlow conversation returns to boarding choices');
+ await scene('island_arrive');await choose('Walk the public');ok(e.state.flags.islandWorkers,'island life moment');await choose('Return to the casino entrance');
+ ok(g._current().scene==='island_arrive','promenade rejoins casino path');
+ await choose('Enter the casino');await choose('Listen to the room');ok(e.state.flags.casinoListened,'casino sound observation');await choose('Return to Dan');
+ ok(g._current().scene==='casino','casino listening does not play the hand');await choose('Call LOW');await choose('Ask Dan what');
+ ok(e.state.flags.danQuestioned,'evidence follow-up recorded');await choose('Return to the casino floor');ok(g._current().scene==='dan_clue','Dan follow-up rejoins original choices');
+ await choose('Approach the woman');await choose('Ask what she meant');ok(e.state.flags.seraHistory&&!e.state.flags.seraBond,'Sera backstory does not auto-award romance');
+ await choose('Ask about Salena instead');ok(e.state.flags.seraMemory,'Salena memory recorded');await choose('Stay at the bar');
+ ok(g._current().scene==='sera_meet','memory returns to Sera conversation');await choose('Keep it light');
+ ok(g._current().scene==='sera_island_talk'&&e.state.flags.seraMet,'island answer no longer ejects player straight to chapter end');
+ await choose('Stay and return');await choose('Keep it light');await choose('Leave the bar');
+ ok(g._current().scene==='c3_end','island conversation has explicit chapter-completion exit');
+ reset();await scene('dan_clue');await choose('Ask Dan what');
+ const follow=story.scenes.dan_followup.nodes[0].lines;
+ ok(!e.state.flags.harborFees&&follow.filter(l=>l.condition?.flag==='harborFees').length===2,'harbor evidence follow-up remains conditional, not assumed');
  // Cross-scene cost, damage and chance outcomes replay without charging again.
  const fixture={scenes:{a:{location:'A',nodes:[{choices:[{label:'Pay and enter',goto:'b',effects:{cc:-50,health:-5,addItem:'pass'},chance:{fail:0}}]}]},b:{location:'B',nodes:[{choices:[{label:'Stay',goto:'b'}]}]}}};
  reset();g._set(fixture);e.apply({cc:200});g._show('a');await settle();await advance(500);const pay=fixture.scenes.a.nodes[0].choices[0];

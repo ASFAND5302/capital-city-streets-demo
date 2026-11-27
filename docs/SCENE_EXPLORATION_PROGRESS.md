@@ -1,4 +1,8 @@
-# v5.6 — Scene exploration, batch 1
+# Scene exploration progress
+
+Current release: **v5.7**. Batch 1 (Chapters One and Two) and batch 2 (Chapter Three) are complete. Chapters Four and Five remain pending.
+
+# v5.6 — Batch 1
 
 ## Completed: Chapters One and Two
 
@@ -39,8 +43,20 @@ New discoveries and memories have spoken journal names. They do not replace the 
 
 These tests use stubbed DOM/audio services. Real-browser narration timing, screen-reader interaction and blind-player feedback still need hands-on review. New lines use the existing narration system; no claim of new recorded performances is being made.
 
+## v5.7 — Batch 2: Chapter Three
+
+Ten optional scenes were added: Tess’s workbench, Bonnie’s damage assessment, Marlow’s account, public harbor-fee notices, the island promenade, listening to the casino, Dan’s evidence follow-up, Sera’s island roots, her memory of Salena and the pianist, and a longer island conversation.
+
+The harbor billing reference is copied into the journal. Dan has a conditional follow-up if it was found; dialogue explicitly distinguishes a billing lead from proof of wrongdoing. Repair inquiry costs nothing, does not authorize a repair and preserves the original paid/free choices. Sera’s new personal conversations do not automatically award the romance flag. The existing “Keep it light — ask about the island” choice now leads into a conversation with explicit stay/leave options instead of immediately ending the chapter.
+
+All additions return to existing scenes. The original route through the chapter remains available without these optional stops. New lines use existing character narration profiles and existing images; no new recorded voices or assets were commissioned. Chapter One and Two story content was not changed in this batch.
+
+Verification: the story integration suite passes **204 checks across 128 scenes**, including the new conversations, repair charge/replay protection, clue retention, journal names, return paths and Sera’s explicit exit. The city suite still passes **5,525 checks**. `tests/story-content.test.cjs` validates speakers, scene/node destinations, existing image paths, reachability and exits for the ten additions, no new numeric economy effects in their choices, and an original chapter-completion route without the new stops. JavaScript syntax and standalone story/module parity are also checked.
+
+These are automated checks with DOM/audio stubs, not real-browser, screen-reader or blind-player playtest results. Dialogue pacing and voice delivery still need hands-on review.
+
 ## Continue from here
 
-The next batch is **Chapter Three scene exploration**: workshop/pier/island/casino/Sera conversation moments, with explicit ways to return to the main path. Then review Chapters Four and Five for similar pauses and useful scene options.
+Next: **Chapter Four scene exploration**, followed by Chapter Five. Review the precinct approach and evidence, safehouse preparation, island/hotel transitions and final gala for useful optional moments without interrupting combat or removing required puzzles.
 
-The email's in-story Bonnie driving tour, High Power Football drive-by and speedboat cruising/music/speed choices remain separate, later work. They have not been implemented in this batch. The open-world roadmap's accessible-navigation Step 2 is also separate from this email-driven story-content work.
+The email’s in-story Bonnie driving tour, High Power Football drive-by and speedboat cruising/music/speed choices remain separate, later work. They have not been implemented in either exploration batch. The open-world roadmap’s accessible-navigation Step 2 is also separate from this email-driven story-content work.

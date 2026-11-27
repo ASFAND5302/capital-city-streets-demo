@@ -1,0 +1,35 @@
+// Run: node tests/story-content.test.cjs
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.join(__dirname,'..'),read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
+const story=read('data/chapters.json'),s=story.scenes,chars=read('data/characters.json').characters;
+let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;};
+const links=new Map();
+for(const [sid,sc]of Object.entries(s)){
+ const out=[];
+ for(const node of sc.nodes){
+  for(const line of node.lines||[])ok(!!chars[line.speaker],`speaker at ${sid}`);
+  const targets=[node.autoGoto];for(const c of node.choices||[])targets.push(c.goto,c.chance?.failGoto);
+  for(const target of targets.filter(Boolean)){
+   if(target.startsWith('@')){ok(['@city','@menu','@title'].includes(target),`special destination ${target}`);continue;}
+   const [dest,raw]=target.split(':'),index=raw===undefined?0:Number(raw);
+   ok(Number.isInteger(index)&&!!s[dest]?.nodes[index],`destination ${sid} -> ${target}`);out.push(dest);
+  }
+ }
+ links.set(sid,out);
+}
+const reachable=new Set([story.start]),queue=[story.start];
+for(let i=0;i<queue.length;i++)for(const id of links.get(queue[i])||[])if(!reachable.has(id)){reachable.add(id);queue.push(id);}
+const additions=['tess_workbench','bonnie_damage_check','marlow_account','pier_fee_board','island_promenade','casino_listen','dan_followup','sera_history','sera_salena','sera_island_talk'];
+for(const id of additions){
+ ok(reachable.has(id),`new scene reachable: ${id}`);ok(s[id].chapter===3,`chapter assignment: ${id}`);
+ ok(!s[id].art||fs.existsSync(path.join(root,s[id].art)),`existing art: ${id}`);
+ const visited=new Set([id]),todo=[id];let returns=false;
+ for(let i=0;i<todo.length;i++)for(const dest of links.get(todo[i])||[]){if(!additions.includes(dest))returns=true;else if(!visited.has(dest)){visited.add(dest);todo.push(dest);}}
+ ok(returns,`return to original story: ${id}`);
+ for(const n of s[id].nodes)for(const c of n.choices||[])for(const key of ['cc','health','heat','level'])ok(c.effects?.[key]===undefined,`no new economy effect ${id}/${key}`);
+}
+// Confirm that a route through Chapter Three exists without visiting new moments.
+const plain=new Set(['c3_open']),todo=['c3_open'];
+for(let i=0;i<todo.length;i++)for(const dest of links.get(todo[i])||[]){if(!additions.includes(dest)&&!plain.has(dest)){plain.add(dest);todo.push(dest);}}
+ok(plain.has('c3_end'),'new exploration does not gate chapter completion');
+console.log(`PASS: ${checks} content checks; ${Object.keys(s).length} scenes validated, all 10 Chapter Three additions reachable with exits.`);
