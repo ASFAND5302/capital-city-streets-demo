@@ -1,0 +1,117 @@
+// Dependency-free engine integration checks: node tests/story-back.test.cjs
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.join(__dirname,'..');
+const story=JSON.parse(fs.readFileSync(path.join(root,'data/chapters.json')));
+let now=10000, timerId=0, heldSpeech=null;
+const timers=new Map(), storage=new Map(),elements=new Map(),spoken=[];
+const noop=()=>{};
+class Element {
+ constructor(id=''){this.id=id;this.children=[];this.dataset={};this.style={setProperty:noop};this.classList={add:noop,remove:noop,toggle:noop,contains:()=>false};this.events={};this.hidden=false;this.disabled=false;this.tagName='DIV';}
+ set innerHTML(v){this.html=v;this.children=[];} get innerHTML(){return this.html||'';}
+ setAttribute(){} addEventListener(k,f){this.events[k]=f;} appendChild(e){this.children.push(e);} prepend(e){e.parent=this;this.children.unshift(e);}
+ querySelector(q){if(q==='.choice')return this.children.find(c=>c.className==='choice');return new Element();}
+ focus(){document.activeElement=this;} remove(){if(this.parent)this.parent.children=this.parent.children.filter(e=>e!==this);} get lastChild(){return this.children.at(-1);}
+}
+const el=id=>{if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id);};
+const document={querySelector:q=>el(q.slice(1)),getElementById:el,createElement:tag=>{const e=new Element();e.tagName=tag.toUpperCase();return e;},
+ querySelectorAll:q=>el('choices').children.filter(e=>e.className==='choice'&&(!q.includes(':disabled')||!e.disabled)),addEventListener:noop,
+ documentElement:{},body:new Element(),activeElement:null};
+el('main-menu').hidden=true;
+const music=new Proxy({_lastMood:null},{get:(o,k)=>k in o?o[k]:noop,set:(o,k,v)=>(o[k]=v,true)});
+const math=Object.create(Math);math.random=()=>.99;
+const ctx=vm.createContext({console:{log:noop,error:noop,warn:noop},document,window:{},navigator:{userAgent:''},Math:math,
+ Date:class extends Date{static now(){return now;}},
+ localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+ setTimeout:(f,ms=0)=>{const id=++timerId;timers.set(id,{f,at:now+ms});return id;},clearTimeout:id=>timers.delete(id),setInterval:()=>0,clearInterval:noop,
+ TTS:{speak:t=>{spoken.push(t);return heldSpeech?heldSpeech:Promise.resolve();},interrupt:t=>spoken.push(t),hardStop:noop,stop:noop},
+ Music:music,SFX:{play:noop},Menu:{open:noop},Input:{onGlobal:noop},CityMode:{enter:noop}});
+vm.runInContext(fs.readFileSync(path.join(root,'src/economy.js'),'utf8')+'\nglobalThis.econ=Economy;',ctx);
+let source=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
+source=source.replace('return { boot, play, toMenu, cancelOptions,',`return { _set: value => {story=value;chars={};current={scene:null,nodeIndex:0};}, _show:showScene, _go:go, _pick:pick,
+ _current:()=>current, _history:history, _render:renderChoices, _key:globalKey, _completed:completed,
+ boot, play, toMenu, cancelOptions,`);
+vm.runInContext(source+'\nglobalThis.engine=Game;',ctx);
+const g=ctx.engine,e=ctx.econ;g._set(story);
+let checks=0;
+const ok=(v,m)=>{assert.ok(v,m);checks++;};
+async function settle(){for(let i=0;i<25;i++)await Promise.resolve();}
+async function advance(ms){now+=ms;for(const [id,t]of [...timers])if(t.at<=now){timers.delete(id);t.f();}await settle();}
+async function scene(id){g._show(id);await settle();await advance(500);}
+async function choose(label){const n=story.scenes[g._current().scene].nodes[g._current().nodeIndex];const c=n.choices.find(c=>c.label.includes(label));assert.ok(c,label);g._pick(c);await advance(40);await advance(500);}
+function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=false;g._set(story);}
+(async()=>{
+ reset();await scene('intro');
+ ok(el('btn-story-back').disabled,'root HUD back disabled');
+ ok(el('choices').children.at(-1).disabled,'root back choice explains unavailable');
+ // Every actual scene node gets a back choice, with all-conditional nodes handled too.
+ let nodes=0;
+ for(const [sid,sc]of Object.entries(story.scenes))for(let i=0;i<sc.nodes.length;i++){
+  g._show(sid,i);await settle();
+  ok(el('choices').children.some(b=>b.dataset.label?.startsWith('Go back —')),'back offered at '+sid+':'+i);nodes++;
+ }
+ reset();e.apply({cc:1000});await scene('corner_store');
+ await choose('buffalo');ok(e.state.cc===950 && e.state.flags.gritBuff,'purchase works');
+ ok(e.state.storyHistory.length===0,'self-loop does not create useless back entry');
+ await choose('Listen to the counter');ok(g._current().scene==='corner_rumor','store forward choice');
+ const rumorFlags=JSON.stringify(e.state.flags);g.back();await settle();await advance(500);
+ ok(g._current().scene==='corner_store','back returns to actual previous store');
+ ok(e.state.cc===950&&e.state.flags.gritBuff&&JSON.stringify(e.state.flags)===rumorFlags,'back retains purchase and clues');
+ ok(el('choices').children.some(b=>b.dataset.label.includes('Haggle')),'other store action remains explorable');
+ await choose('Haggle');await choose('Guess: three');const earned=e.state.cc;
+ ok(e.state.flags.storeTape,'tape clue acquired');g.back();await settle();await advance(500);await choose('Guess: three');
+ ok(e.state.cc===earned,'back/replay cannot farm tape payout');
+ // Cross-scene cost, damage and chance outcomes replay without charging again.
+ const fixture={scenes:{a:{location:'A',nodes:[{choices:[{label:'Pay and enter',goto:'b',effects:{cc:-50,health:-5,addItem:'pass'},chance:{fail:0}}]}]},b:{location:'B',nodes:[{choices:[{label:'Stay',goto:'b'}]}]}}};
+ reset();g._set(fixture);e.apply({cc:200});g._show('a');await settle();await advance(500);const pay=fixture.scenes.a.nodes[0].choices[0];
+ g._pick(pay);await advance(40);await advance(500);ok(e.state.cc===150&&e.state.health===95,'initial cost and damage apply');
+ g.back();await settle();await advance(500);g._pick(pay);await advance(40);await advance(500);
+ ok(e.state.cc===150&&e.state.health===95&&e.state.items.length===1,'revisit has no duplicate cost/damage/items');
+ // History survives actual serialise/load, and new games clear it.
+ e.save();e.reset(); // reset removes save; retain a copy first via explicit capture below
+ reset();await scene('corner_store');await choose('Haggle');e.save();const saved=storage.get('ccs-save');
+ e.reset();storage.set('ccs-save',saved);ok(e.load(),'save reload');g.play(e.state.scene);await settle();await advance(500);g.back();await settle();await advance(500);
+ ok(g._current().scene==='corner_store','saved previous scene restored after continue');
+ e.state.storyHistory=[{scene:'deleted',nodeIndex:0},null,{scene:'intro',nodeIndex:999}];
+ ok(g._history().length===0,'invalid old history entries dropped');
+ g.play('intro',true);await settle();ok(e.state.storyHistory.length===0&&Object.keys(e.state.storyActions).length===0,'fresh chapter clears trail and replay ledger');
+ // Multi-node continue and backward navigation.
+ const multi={scenes:{a:{location:'A',nodes:[{choices:[]},{choices:[{label:'Next',goto:'b'}]}]},b:{nodes:[{choices:[]}]}}};
+ g._set(multi);g._show('a',1);await settle();e.save();g.play('a');await settle();ok(g._current().nodeIndex===1,'continue keeps node index');
+ g._go('b');await settle();await advance(500);g.back();await settle();ok(g._current().scene==='a'&&g._current().nodeIndex===1,'back keeps node index');
+ // Wrong self-loop guesses still have their original penalty on every attempt.
+ reset();e.apply({cc:100});await scene('alley_dice');await choose('Call high');await choose('Call high');ok(e.state.cc===60,'wrong self-loop penalties remain active');
+ // Narration that resolves after Back must not repaint old options.
+ reset();await scene('corner_store');g._go('store_haggle');await settle();await advance(500);
+ let resolve;heldSpeech=new Promise(r=>resolve=r);g._show('store_haggle');await settle();
+ g.back();heldSpeech=null;resolve();await settle();await advance(500);
+ ok(g._current().scene==='corner_store','back works during narration');
+ ok(el('choices').children.some(b=>b.dataset.label.includes('Haggle')),'stale narration cannot replace returned scene options');
+ // A queued forward transition cannot fire after the player goes back.
+ reset();await scene('corner_store');await choose('Haggle');
+ const choice=story.scenes.store_haggle.nodes[0].choices.find(c=>c.label==='Guess: three');
+ g._pick(choice);g.back();await settle();await advance(1000);
+ ok(g._current().scene==='corner_store','queued old transition cancelled after back');
+ // Repeated back keystrokes/clicks do not jump through multiple scenes.
+ reset();await scene('corner_store');g._go('store_haggle');await settle();g._go('corner_rumor');await settle();await advance(500);
+ g.back();g.back();await settle();ok(g._current().scene==='store_haggle','back double-click guarded');
+ // Failed risk attempts are not completed and still incur penalties.
+ reset();const risk={scenes:{a:{nodes:[{choices:[{label:'Try lock',goto:'b',chance:{fail:1,failGoto:'a',failEffects:{health:-10}}}]}]},b:{nodes:[{choices:[]}]}}};
+ g._set(risk);g._show('a');await settle();await advance(500);const rc=risk.scenes.a.nodes[0].choices[0];
+ g._pick(rc);await settle();await advance(500);g._pick(rc);await settle();await advance(500);
+ ok(e.state.health===80&&!g._completed(rc),'failed risk attempts retain penalties and stay retryable');
+ // Persisted history is bounded and corrupt legacy fields are harmless.
+ g._set(story);e.state.storyHistory=Array.from({length:180},()=>({scene:'intro',nodeIndex:0}));
+ ok(g._history().length===150,'history retains latest 150 transitions');
+ e.state.storyHistory='old-invalid-field';ok(g._history().length===0,'non-array history migrated safely');
+ // New shortcut routes to story back, not repeat-options; city keeps its own keys.
+ let keyHandler,globalAction,cityActive=false;
+ document.addEventListener=(type,fn)=>{if(type==='keydown')keyHandler=fn;};
+ ctx.CityMode.isActive=()=>cityActive;
+ vm.runInContext(fs.readFileSync(path.join(root,'src/input.js'),'utf8')+'\nglobalThis.inputTest=Input;',ctx);
+ ctx.inputTest.onGlobal(action=>globalAction=action);el('game').hidden=false;el('city').hidden=true;
+ let prevented=false;keyHandler({key:'ArrowLeft',altKey:true,repeat:false,preventDefault:()=>prevented=true});
+ ok(globalAction==='storyBack'&&prevented,'Alt+Left handled accessibly in story');
+ globalAction=null;keyHandler({key:'Backspace',repeat:false,preventDefault:noop});ok(globalAction==='repeatOptions','existing Backspace repeat-options retained');
+ globalAction=null;cityActive=true;keyHandler({key:'ArrowLeft',altKey:true,repeat:false,preventDefault:noop});ok(globalAction===null,'city input isolated');
+ console.log(`PASS: ${checks} story-back checks across ${nodes} story nodes (${Object.keys(story.scenes).length} scenes).`);
+})().catch(err=>{console.error(err);process.exitCode=1;});

@@ -1,5 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
+   v5.5 — previous-scene exploration and persistent backtracking.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -40,6 +41,9 @@ const Game = (() => {
   let lastChapter = -1;
   let lastAmb = null;
   let lastLocation = null;
+  let runId = 0;            // invalidates narration and delayed transitions on navigation
+  let lastBackAt = 0;
+  const HISTORY_LIMIT = 150;
   let optionsTTSTimer = null; // BUG FIX: track options announcement timer
   /* every place gets its own color grade + music vibe, cross-fading as you travel */
   const GRADE = {
@@ -184,12 +188,72 @@ const Game = (() => {
     svg.style.animation = 'none'; void svg.offsetWidth; svg.style.animation = '';
   }
 
+  /* Story backtracking keeps discoveries; completed actions never pay twice. */
+  function history() {
+    const state = Economy.state;
+    if (!Array.isArray(state.storyHistory)) state.storyHistory = [];
+    state.storyHistory = state.storyHistory.filter(p => p &&
+      story.scenes[p.scene]?.nodes[Number.isInteger(p.nodeIndex) ? p.nodeIndex : -1]);
+    if (state.storyHistory.length > HISTORY_LIMIT) state.storyHistory = state.storyHistory.slice(-HISTORY_LIMIT);
+    return state.storyHistory;
+  }
+  function actionKey(choice) {
+    return JSON.stringify([current.scene, current.nodeIndex, choice.label, choice.goto || '']);
+  }
+  function completed(choice) {
+    const actions = Economy.state.storyActions;
+    if (actions && actions[actionKey(choice)] === true) return true;
+    // Respect already-owned flagged rewards when migrating a pre-history save.
+    const fx = choice.effects;
+    const flags = fx ? [...(fx.setFlags || []), ...(fx.setFlag ? [fx.setFlag] : [])] : [];
+    return flags.length > 0 && flags.every(f => Economy.state.flags[f]) &&
+      (!fx.addItem || Economy.state.items.includes(fx.addItem));
+  }
+  function isRetryPenalty(choice) {
+    const fx = choice.effects;
+    return choice.goto === current.scene && fx &&
+      !fx.setFlag && !fx.setFlags && !fx.addItem && !fx.clearFlag && !fx.removeItem &&
+      !(fx.cc > 0) && !(fx.health > 0) && !(fx.heat < 0) && !fx.level;
+  }
+  function rememberAction(choice) {
+    const state = Economy.state;
+    if (!state.storyActions || typeof state.storyActions !== 'object' || Array.isArray(state.storyActions)) state.storyActions = {};
+    state.storyActions[actionKey(choice)] = true;
+  }
+  function paintBackButton() {
+    const button = document.getElementById('btn-story-back');
+    if (!button) return;
+    const previous = history().at(-1);
+    button.disabled = !previous;
+    button.title = previous ? 'Go back to ' + (story.scenes[previous.scene].location || previous.scene) + ' (Alt + Left Arrow)' : 'No previous scene in this saved trail yet';
+  }
+  function back() {
+    if ($('#game').hidden) return;
+    if (Date.now() - lastBackAt < 350) return;
+    const previous = history().pop();
+    if (!previous) {
+      TTS.interrupt('There is no previous scene in this saved trail yet. Go back becomes available after you move to another scene.', { _skipReal: true });
+      return;
+    }
+    lastBackAt = Date.now();
+    cancelOptions();
+    runId++;
+    speaking = false; picking = false; armed = false;
+    try { TTS.hardStop ? TTS.hardStop() : TTS.stop(); } catch (e) {}
+    try { if (typeof RealVoices !== 'undefined') RealVoices.stop(); } catch (e) {}
+    showScene(previous.scene, previous.nodeIndex);
+    $('#stage').focus();
+  }
+
   /* ---------- scene / node runner - HAR CHAPTER KI APNI VIBE ---------- */
   function showScene(sceneId, nodeIndex = 0) {
     const scene = story.scenes[sceneId];
-    if (!scene) { console.error('Missing scene:', sceneId); return; }
+    if (!scene || !scene.nodes[nodeIndex]) { console.error('Missing scene/node:', sceneId, nodeIndex); return; }
+    cancelOptions();
     current = { scene: sceneId, nodeIndex };
     Economy.state.scene = sceneId;
+    Economy.state.storyNodeIndex = nodeIndex;
+    paintBackButton();
     Economy.save();
     paintHUD();
     $('#stage').dataset.fx = scene.fx || '';
@@ -339,7 +403,10 @@ const Game = (() => {
       }
     } catch (e) {}
     
-    if (sceneId === 'the_end') setTimeout(() => Music.credits(), 1500);
+    if (sceneId === 'the_end') {
+      const creditsRun = runId + 1;
+      setTimeout(() => { if (runId === creditsRun && !$('#game').hidden) Music.credits(); }, 1500);
+    }
     runNode();
   }
 
@@ -354,6 +421,7 @@ const Game = (() => {
   }
 
   async function runNode() {
+    const thisRun = ++runId;
     armed = false;   // any forward progress cancels the exit prompt
     skipping = false;
     const scene = story.scenes[current.scene];
@@ -374,6 +442,7 @@ const Game = (() => {
 
     let lastSpeaker = null;
     for (const line of node.lines || []) {
+      if (thisRun !== runId) return;
       if (line.condition && !Economy.test(line.condition)) continue;
       const c = charOf(line.speaker);
       showCaption(line.speaker, line.text);
@@ -414,6 +483,7 @@ const Game = (() => {
         try {
           if (typeof RealVoices !== 'undefined' && RealVoices.isEnabled()) {
             const realPlayed = await RealVoices.playReal(line.text, line.speaker);
+            if (thisRun !== runId) return;
             if (realPlayed === false) {
               await TTS.speak(line.text, voiceProfile);
             }
@@ -421,11 +491,13 @@ const Game = (() => {
             await TTS.speak(line.text, voiceProfile);
           }
         } catch (e) {
+          if (thisRun !== runId) return;
           await TTS.speak(line.text, voiceProfile);
         }
       }
     }
 
+    if (thisRun !== runId) return;
     speaking = false;
     skipping = false;
     renderChoices(node);
@@ -471,20 +543,26 @@ const Game = (() => {
 
     // v4.0 SAFETY NET: a node can never strand the player on a dead
     // screen again — if nothing is visible, offer a way back.
-    const effective = shown.length ? shown
-      : [{ label: 'Go back to safety — return to the city', goto: '@city' }];
+    const effective = shown.length ? shown.slice()
+      : [{ label: 'Return to the open city', goto: '@city' }];
+    const previous = history().at(-1);
+    effective.push({ _back: true, _disabled: !previous,
+      label: previous ? 'Go back — ' + (story.scenes[previous.scene].location || previous.scene)
+        : 'Go back — unavailable; no previous scene yet' });
 
     const spoken = [];
     effective.forEach((ch, i) => {
       const btn = document.createElement('button');
       const letter = CHOICE_LETTERS[i % CHOICE_LETTERS.length];
       btn.className = 'choice';
-      btn.dataset.label = ch.label;
+      const label = ch.label + (!ch._back && completed(ch) && ch.effects && !isRetryPenalty(ch) ? ' — already completed; revisit without repeating effects' : '');
+      btn.dataset.label = label;
+      btn.disabled = !!ch._disabled;
       btn.dataset.hotkey = letter;
-      btn.innerHTML = `<span class="key-hint">${i + 1}</span><span class="key-letter">${letter.toUpperCase()}</span><span>${ch.label}</span>`;
+      btn.innerHTML = `<span class="key-hint">${i + 1}</span><span class="key-letter">${letter.toUpperCase()}</span><span>${label}</span>`;
       btn.addEventListener('click', () => pick(ch));
       box.appendChild(btn);
-      spoken.push({ letter, label: ch.label });
+      spoken.push({ letter, label });
     });
 
     const first = box.querySelector('.choice');
@@ -504,9 +582,15 @@ const Game = (() => {
   function go(goto) {
     if (!goto) return;
     if (goto === '@menu' || goto === '@title') return toMenu();
-    if (goto === '@city') { TTS.stop(); CityMode.enter(); return; }
+    if (goto === '@city') { cancelOptions(); runId++; speaking = false; TTS.stop(); CityMode.enter(); return; }
     const [sceneId, idx] = goto.split(':');
-    showScene(sceneId, idx ? Number(idx) : 0);
+    const nodeIndex = idx ? Number(idx) : 0;
+    if (!story.scenes[sceneId]?.nodes[nodeIndex]) { picking = false; return; }
+    if (current.scene && (sceneId !== current.scene || nodeIndex !== current.nodeIndex)) {
+      history().push({ scene: current.scene, nodeIndex: current.nodeIndex });
+      if (Economy.state.storyHistory.length > HISTORY_LIMIT) Economy.state.storyHistory.shift();
+    }
+    showScene(sceneId, nodeIndex);
   }
 
   // v4.1: stop a pending "N options..." announcement when leaving the story
@@ -515,6 +599,8 @@ const Game = (() => {
   }
 
   function toMenu() {
+    runId++;
+    speaking = false;
     cancelOptions();
     try { if (typeof TTS !== 'undefined') { if (TTS.hardStop) TTS.hardStop(); else TTS.stop(); } } catch (e) {}
     try { if (typeof RealVoices !== 'undefined') RealVoices.stop(); } catch (e) {}
@@ -531,6 +617,9 @@ const Game = (() => {
     // v4.1: ignore input for a beat after options appear — holding Enter to
     // skip narration must never auto-select the first option unheard.
     if (Date.now() - choicesArmedAt < 450) return;
+    if (choice._back) { if (!choice._disabled) back(); return; }
+    if (!Economy.test(choice.condition)) { renderChoices(story.scenes[current.scene].nodes[current.nodeIndex]); return; }
+    const alreadyDone = completed(choice);
     picking = true;
     armed = false;
     try { document.querySelectorAll('#choices .choice').forEach(b => { b.disabled = true; }); } catch (e) {}
@@ -540,14 +629,16 @@ const Game = (() => {
     try { if (typeof TTS !== 'undefined') { if (TTS.hardStop) TTS.hardStop(); else TTS.stop(); } } catch (e) {}
     try { if (typeof RealVoices !== 'undefined') RealVoices.stop(); } catch (e) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
-    // Extra cancel after 10ms to catch any race condition where speechSynthesis still speaking
+    // Do not let an old cleanup timer silence a newly revisited scene.
+    const cleanupRun = runId;
     setTimeout(() => {
+      if (cleanupRun !== runId) return;
       try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
       try { if (typeof TTS !== 'undefined' && TTS.hardStop) TTS.hardStop(); } catch (e) {}
     }, 10);
 
     // Optional random risk (combat dodges, lockpicks...) - WRONG OPTION HALKI AWAZ
-    if (choice.chance && Math.random() < choice.chance.fail) {
+    if (!alreadyDone && choice.chance && Math.random() < choice.chance.fail) {
       // GHLT OPTION PICK - halki awaz wala sound from OpenGameArt.org
       try {
         if (typeof OGAudio !== 'undefined' && OGAudio.isEnabled()) {
@@ -578,7 +669,9 @@ const Game = (() => {
       return;
     }
 
-    Economy.apply(choice.effects);
+    if (!alreadyDone || isRetryPenalty(choice)) Economy.apply(choice.effects);
+    rememberAction(choice);
+    Economy.save();
     // PROFESSIONAL BLIND: Stingers for events (Hades technique)
     try {
       if (typeof BlindMusic !== 'undefined') {
@@ -760,8 +853,9 @@ const Game = (() => {
 
     if (Economy.state.health <= 0) return knockedOut();
     // BUG FIX v2.2: Small delay to ensure TTS fully stopped before next line - prevents double voice
+    const transitionRun = runId;
     setTimeout(() => {
-      go(choice.goto);
+      if (transitionRun === runId && !$('#game').hidden) go(choice.goto);
     }, 35);
   }
 
@@ -833,6 +927,7 @@ const Game = (() => {
 
   /* ---------- global toggles - PROFESSIONAL BLIND GAME ---------- */
   function globalKey(key) {
+    if (key === 'storyBack') { back(); return; }
     if (key === 'escape') {
       if ($('#game').hidden) return;
       if (!armed) {
@@ -926,6 +1021,8 @@ const Game = (() => {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       else document.documentElement.requestFullscreen().catch(() => {});
     });
+    const backBtn = document.getElementById('btn-story-back');
+    if (backBtn) backBtn.addEventListener('click', back);
     const menuBtn = document.getElementById('btn-menu');
     if (menuBtn) menuBtn.addEventListener('click', () => toMenu());
   }
@@ -933,7 +1030,16 @@ const Game = (() => {
   /** BUG FIX v2.1: Enter story - hard stop ALL music/ambience, no lobby overlap, no double voice */
   function play(sceneId, fresh = false) {
     cancelOptions();
-    if (fresh) lastChapter = -1;
+    runId++;
+    speaking = false;
+    if (fresh) {
+      lastChapter = -1;
+      Economy.state.storyHistory = [];
+      Economy.state.storyActions = {};
+    }
+    if (sceneId !== Economy.state.scene) Economy.state.storyHistory = [];
+    const resumeNode = !fresh && sceneId === Economy.state.scene && Number.isInteger(Economy.state.storyNodeIndex)
+      && story.scenes[sceneId]?.nodes[Economy.state.storyNodeIndex] ? Economy.state.storyNodeIndex : 0;
     const hardStopAll = () => {
       try { if (typeof TTS !== 'undefined') { if (TTS.hardStop) TTS.hardStop(); else TTS.stop(); } } catch (e) {}
       try { if (typeof RealVoices !== 'undefined') RealVoices.stop(); } catch (e) {}
@@ -960,7 +1066,7 @@ const Game = (() => {
     document.getElementById('main-menu').hidden = true;
     $('#game').hidden = false;
     hardStopAll();
-    showScene(sceneId);
+    showScene(sceneId, resumeNode);
     $('#stage').focus();
     const docEl = document.documentElement;
     if (!document.fullscreenElement && docEl.requestFullscreen) {
@@ -969,5 +1075,5 @@ const Game = (() => {
   }
 
   return { boot, play, toMenu, cancelOptions, exitArmed: () => armed, doExit: () => { armed = false; toMenu(); },
-           skip, isSpeaking: () => speaking, chars: () => chars, story: () => story };
+           back, skip, isSpeaking: () => speaking, chars: () => chars, story: () => story };
 })();

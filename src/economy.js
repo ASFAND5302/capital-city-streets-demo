@@ -14,6 +14,9 @@ const Economy = (() => {
     flags: {},       // story switches, e.g. flags.jingleSolved
     items: [],       // inventory, e.g. "data-drive", "the-hurricane"
     scene: null,     // autosave pointer
+    storyNodeIndex: 0,
+    storyHistory: [], // visited scene/node positions, never recursive snapshots
+    storyActions: {}, // completed story actions: replay without duplicate effects
   });
 
   let s = DEFAULTS();

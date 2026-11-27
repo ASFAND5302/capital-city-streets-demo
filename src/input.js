@@ -10,6 +10,7 @@
      J .............. case journal (chapter, clues, inventory)
      E .............. sonar ping — enhanced listening
      Backspace ...... repeat all options again
+     Alt + Left ..... go back to the previous story scene
      F .............. Focus Mode (boosts narration, dims art)
      H .............. high-contrast toggle
      T/V ............ voice on/off
@@ -89,6 +90,9 @@ const Input = (() => {
     // ---- story mode ----
     // v5.3: toggles fire once per press — holding T/H/F/E/J/R must not flap or spam
     if (e.repeat && !['ArrowUp', 'ArrowDown', 'w', 'W', 's', 'S', 'Enter', ' '].includes(e.key)) return;
+    if (e.altKey && e.key === 'ArrowLeft') {
+      e.preventDefault(); handlers.global?.('storyBack'); return;
+    }
     const { list, index } = storyChoices();
 
     switch (e.key) {
