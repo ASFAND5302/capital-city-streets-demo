@@ -60,6 +60,34 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  await choose('Haggle');await choose('Guess: three');const earned=e.state.cc;
  ok(e.state.flags.storeTape,'tape clue acquired');g.back();await settle();await advance(500);await choose('Guess: three');
  ok(e.state.cc===earned,'back/replay cannot farm tape payout');
+ // v5.6: exploration is usable in the engine, not just linked in JSON.
+ reset();e.apply({cc:1000});await scene('corner_store');
+ await choose('Inspect the delivery');ok(e.state.flags.storeDelivery,'store evidence discovered on entry');
+ g._key('journal');ok(spoken.at(-1).includes('copied Velvet collection slip'),'new evidence in spoken journal');
+ g.back();await settle();await advance(500);ok(g._current().scene==='corner_store'&&e.state.flags.storeDelivery,'back keeps new evidence');
+ await choose('buffalo');await choose('Listen to the counter');
+ ok(e.state.flags.harborHint&&e.state.flags.gritBuff,'food and conversation both retained');
+ await choose('Stay in the store');ok(g._current().scene==='corner_store','rumor has explicit store return');
+ await choose('Head out');ok(el('choices').children.some(b=>b.dataset.label==='Stop at the corner store'),'store remains accessible after both original tasks');
+ await choose('Cut through the alley');ok(g._current().scene==='alley_walk','successful alley route no longer skips straight to court');
+ await choose('Talk to the kids');ok(e.state.flags.metCourtKids,'alley kids interaction');
+ await choose('Ask why the sound');ok(e.state.flags.courtMemory,'basketball childhood reflection');
+ await choose('Return to the game');await choose('Listen to a full possession');
+ ok(e.state.flags.courtRhythm,'optional listening moment');await choose('Approach the quiet man');
+ ok(g._current().scene==='harbor_meet','exploration rejoins original main story');
+ reset();await scene('southside_arrive');math.random=()=>0;await choose('Cut through the alley');math.random=()=>.99;
+ ok(g._current().scene==='alley_scrape'&&e.state.health===90,'original alley ambush risk preserved');
+ await choose('Take a breath');ok(g._current().scene==='alley_walk','ambush also rejoins explorable alley');
+ reset();await scene('glasses_boot');await choose('Check the kitchen');ok(e.state.flags.kitchenMemory,'safehouse moment');
+ await choose('Return to the safehouse');ok(g._current().scene==='glasses_boot','safehouse moment returns');
+ await scene('apartment_ext');await choose('Speak to the neighbor');ok(e.state.flags.neighborSpoke,'neighbor discovery');
+ await choose('Return to the building');ok(g._current().scene==='apartment_ext','neighbor returns without bypassing entry');
+ await scene('livingroom');await choose('Sit in Salena');ok(e.state.flags.chairMemory,'apartment memory');await choose('Stand up');
+ ok(g._current().scene==='livingroom','memory rejoins apartment search');
+ await scene('fight_win');await choose('Check what the defenders');ok(e.state.flags.defenderRadio,'post-fight evidence');await choose('Return to the bedroom');
+ ok(g._current().scene==='fight_win','defender detail preserves safe progression');
+ await scene('crew_meet');await choose('Stay under the overpass');ok(e.state.flags.crewChecked,'crew pause');await choose('Rejoin the crew');
+ ok(g._current().scene==='crew_meet','crew pause keeps original phone option');
  // Cross-scene cost, damage and chance outcomes replay without charging again.
  const fixture={scenes:{a:{location:'A',nodes:[{choices:[{label:'Pay and enter',goto:'b',effects:{cc:-50,health:-5,addItem:'pass'},chance:{fail:0}}]}]},b:{location:'B',nodes:[{choices:[{label:'Stay',goto:'b'}]}]}}};
  reset();g._set(fixture);e.apply({cc:200});g._show('a');await settle();await advance(500);const pay=fixture.scenes.a.nodes[0].choices[0];

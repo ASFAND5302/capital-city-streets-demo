@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.5 — previous-scene exploration and persistent backtracking.
+   v5.6 — scene exploration, Chapter One and Two batch.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -867,6 +867,11 @@ const Game = (() => {
 
   /* v4.0: Case journal — quest/clue recap, Hero's Call style (J key) */
   const CLUE_NAMES = {
+    kitchenMemory: 'the chipped mug at home', neighborSpoke: 'the Chapel Row neighbor’s account',
+    chairMemory: 'Salena’s reading-chair memory', defenderRadio: 'the defenders’ unmarked earpiece',
+    metCourtKids: 'the kids at the court gate', courtMemory: 'the childhood basketball broadcast',
+    courtRhythm: 'the quiet man watching the gate', storeOwnerMet: 'the corner store owner’s account',
+    storeDelivery: 'the copied Velvet collection slip', crewChecked: 'the crew’s choice to stay',
     hasDrive: 'the First Echo data drive', readNote: "Salena's note",
     j1: 'jingle charm one', j2: 'jingle charm two', gotMusicbox: "Mama's music box",
     harborJoined: 'Harbor as an ally', harborHint: "Harbor's court hint",

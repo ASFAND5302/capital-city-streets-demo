@@ -125,6 +125,13 @@
             {
               "label": "Head to Salena's apartment",
               "goto": "apartment_ext"
+            },
+            {
+              "label": "Check the kitchen before leaving",
+              "goto": "safehouse_kitchen",
+              "effects": {
+                "setFlag": "kitchenMemory"
+              }
             }
           ]
         }
@@ -180,6 +187,13 @@
             {
               "label": "Climb the fire escape",
               "goto": "fireescape"
+            },
+            {
+              "label": "Speak to the neighbor behind the upstairs window",
+              "goto": "chapel_neighbor",
+              "effects": {
+                "setFlag": "neighborSpoke"
+              }
             }
           ]
         }
@@ -383,6 +397,13 @@
               "goto": "bookshelf",
               "condition": {
                 "flag": "gotMusicbox"
+              }
+            },
+            {
+              "label": "Sit in Salena's reading chair for a moment",
+              "goto": "reading_chair",
+              "effects": {
+                "setFlag": "chairMemory"
               }
             }
           ]
@@ -875,6 +896,13 @@
             {
               "label": "Open the wall safe",
               "goto": "datadrive"
+            },
+            {
+              "label": "Check what the defenders left behind",
+              "goto": "defender_radio",
+              "effects": {
+                "setFlag": "defenderRadio"
+              }
             }
           ]
         }
@@ -1199,21 +1227,16 @@
             },
             {
               "label": "Stop at the corner store",
-              "goto": "corner_store",
-              "condition": {
-                "notFlag": [
-                  "gritBuff",
-                  "harborHint"
-                ]
-              }
+              "goto": "corner_store"
             },
             {
               "label": "Cut through the alley to the court",
-              "goto": "court_intro",
+              "goto": "alley_walk",
               "chance": {
                 "fail": 0.5,
                 "failEffects": {
-                  "health": -10
+                  "health": -10,
+                  "setFlag": "alleyWarned"
                 },
                 "failGoto": "alley_scrape"
               }
@@ -1252,8 +1275,8 @@
           ],
           "choices": [
             {
-              "label": "Continue to the court",
-              "goto": "alley_dice"
+              "label": "Take a breath and explore the rest of the alley",
+              "goto": "alley_walk"
             }
           ]
         }
@@ -1300,8 +1323,8 @@
             {
               "label": "Listen to the counter talk",
               "goto": "corner_rumor",
-              "condition": {
-                "notFlag": "harborHint"
+              "effects": {
+                "setFlag": "harborHint"
               }
             },
             {
@@ -1311,6 +1334,20 @@
             {
               "label": "Haggle over the shoebox tape",
               "goto": "store_haggle"
+            },
+            {
+              "label": "Ask the owner about the block, not the case",
+              "goto": "store_owner",
+              "effects": {
+                "setFlag": "storeOwnerMet"
+              }
+            },
+            {
+              "label": "Inspect the delivery slips beside the register",
+              "goto": "store_delivery",
+              "effects": {
+                "setFlag": "storeDelivery"
+              }
             }
           ]
         }
@@ -1351,6 +1388,13 @@
                 "setFlag": "harborHint"
               },
               "sfx": "tick"
+            },
+            {
+              "label": "Stay in the store and explore the counter",
+              "goto": "corner_store",
+              "effects": {
+                "setFlag": "harborHint"
+              }
             }
           ]
         }
@@ -1387,6 +1431,27 @@
             {
               "label": "Approach the quiet man",
               "goto": "harbor_meet"
+            },
+            {
+              "label": "Talk to the kids by the side gate",
+              "goto": "court_kids",
+              "effects": {
+                "setFlag": "metCourtKids"
+              }
+            },
+            {
+              "label": "Listen to a full possession before approaching",
+              "goto": "court_listen",
+              "effects": {
+                "setFlag": "courtRhythm"
+              }
+            },
+            {
+              "label": "Remember listening to basketball as a kid",
+              "goto": "court_memory",
+              "effects": {
+                "setFlag": "courtMemory"
+              }
             }
           ]
         }
@@ -1457,6 +1522,13 @@
             {
               "speaker": "glasses",
               "text": "The Velvet Room. Neon humming, two exits, three heartbeats in the back office counting cash. Your call on the approach."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The copied store slip puts the collector at the back of this club. Harbor's story matches the shopkeeper's record. We still need to count the people inside.",
+              "condition": {
+                "flag": "storeDelivery"
+              }
             }
           ],
           "choices": [
@@ -1761,6 +1833,13 @@
               "goto": "ledger_call",
               "effects": {
                 "setFlag": "harborJoined"
+              }
+            },
+            {
+              "label": "Stay under the overpass and check on the crew",
+              "goto": "crew_pause",
+              "effects": {
+                "setFlag": "crewChecked"
               }
             }
           ]
@@ -4144,7 +4223,7 @@
           "lines": [
             {
               "speaker": "glasses",
-              "text": "The two runners are back — with dice, not bottles. Quote: stranger tax refund. Call it right and the alley pays you."
+              "text": "Two older dice players settle onto the milk crates. One offers a stranger a small wager. You can call a throw or walk on to the court; nobody blocks the gate."
             },
             {
               "speaker": "glasses",
@@ -5051,6 +5130,554 @@
             {
               "label": "Take the last shot",
               "goto": "the_end"
+            }
+          ]
+        }
+      ]
+    },
+    "safehouse_kitchen": {
+      "chapter": 1,
+      "chapterName": "The First Echo",
+      "location": "Your safehouse",
+      "art": "img/glasses_boot.jpg",
+      "loc": [
+        2,
+        7
+      ],
+      "look": [
+        2,
+        5
+      ],
+      "music": "noir",
+      "amb": "room",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "The kitchen clock ticks unevenly. Two mugs on the draining board. One clean. One with a chipped handle, left exactly where it was."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Salena said the chip told her which way to hold it. Wouldn't let me buy another."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Your keys are beside it. Nothing here is evidence. Some things are allowed to be yours."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Leave the mug. Take the keys. We're coming back."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the safehouse door",
+              "goto": "glasses_boot"
+            },
+            {
+              "label": "Leave for Salena's building",
+              "goto": "apartment_ext"
+            }
+          ]
+        }
+      ]
+    },
+    "chapel_neighbor": {
+      "chapter": 1,
+      "chapterName": "The First Echo",
+      "location": "Old Chapel Ward",
+      "art": "img/apartment_ext.jpg",
+      "loc": [
+        4,
+        5
+      ],
+      "look": [
+        4,
+        3
+      ],
+      "music": "tense",
+      "amb": "night",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "A window sash scrapes above you. An older woman asks whether you are family. You give her your name, not your case."
+            },
+            {
+              "speaker": "glasses",
+              "text": "She lowers her voice. Salena carried groceries upstairs for her. After the police left, two different men came back. No uniforms. Their boots never squeaked on the wet steps."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Men who know where they're going. Did she seem frightened before that?"
+            },
+            {
+              "speaker": "glasses",
+              "text": "The woman says: angry, mostly. Then the chain catches on her window. She has said all she can."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "You don't owe me another word. Keep the chain on."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the building entrance",
+              "goto": "apartment_ext"
+            },
+            {
+              "label": "Check the watchers down the block",
+              "goto": "scout"
+            }
+          ]
+        }
+      ]
+    },
+    "reading_chair": {
+      "chapter": 1,
+      "chapterName": "The First Echo",
+      "location": "Salena's apartment",
+      "art": "img/apartment_in.jpg",
+      "music": "blues",
+      "amb": "room",
+      "calm": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "The chair dips to the left. A thumb-wide groove in the arm where she worried the wood while reading."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "She read court transcripts out loud when we were kids. Gave every judge the same ridiculous voice."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Under the cushion: an old shopping list. Rice. Batteries. Fix the music box. Ordinary things, written beside an extraordinary risk."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "That's what they took. Not just the case. All the ordinary days after it."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Stand up and continue searching",
+              "goto": "livingroom"
+            }
+          ]
+        }
+      ]
+    },
+    "defender_radio": {
+      "chapter": 1,
+      "chapterName": "The First Echo",
+      "location": "Salena's apartment — bedroom",
+      "art": "img/fight.jpg",
+      "music": "noir",
+      "amb": "room",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "You push the pistol beyond their reach. Beside the fallen chair, an earpiece leaks static. Neither man answers your questions."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "You were guarding a room nobody's supposed to enter. Who calls when you don't report?"
+            },
+            {
+              "speaker": "glasses",
+              "text": "Three short bursts of static. Then silence. The casing has been sanded smooth; there is no name or frequency display left to read."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Not proof. A habit. Whoever hired them likes clean hands."
+            },
+            {
+              "speaker": "glasses",
+              "text": "I have logged the earpiece detail. The safe is still here. We should not wait for another check-in."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the bedroom and the safe",
+              "goto": "fight_win"
+            }
+          ]
+        }
+      ]
+    },
+    "alley_walk": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Southside alley",
+      "art": "img/southside.jpg",
+      "loc": [
+        8,
+        12
+      ],
+      "look": [
+        7,
+        12
+      ],
+      "music": "southside",
+      "amb": "night",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Past the shuttered loading gate, the alley widens. A basketball skips across a drain cover. Three kids are arguing about whether the bounce counted."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The court gate is ahead. Two older dice players occupy the milk crates to your right. You can pass without playing."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "A whole block living between two buildings. The maps never bother with this part."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Talk to the kids chasing the basketball",
+              "goto": "court_kids",
+              "effects": {
+                "setFlag": "metCourtKids"
+              }
+            },
+            {
+              "label": "Stop by the dice players",
+              "goto": "alley_dice"
+            },
+            {
+              "label": "Follow the bouncing ball to the court",
+              "goto": "court_intro"
+            },
+            {
+              "label": "Return to the Southside street",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "store_owner": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Southside corner store",
+      "art": "img/southside.jpg",
+      "loc": [
+        9,
+        14
+      ],
+      "look": [
+        9,
+        13
+      ],
+      "music": "drive",
+      "amb": "radio",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "The owner stops wiping the same patch of counter when you ask how long the shop has been here."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Twenty-three years, he says. Long enough to know which sirens stop, and which ones only want you to hear them."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "And the kids at the court?"
+            },
+            {
+              "speaker": "glasses",
+              "text": "He puts an extra napkin beside your hand. They sweep the pavement for sandwiches. The quiet man buys the ones they cannot afford. Then, more softly: ask about the delivery slips if you want to know who takes instead of gives."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I'm listening."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Look at the delivery slips",
+              "goto": "store_delivery",
+              "effects": {
+                "setFlag": "storeDelivery"
+              }
+            },
+            {
+              "label": "Keep exploring the store",
+              "goto": "corner_store"
+            }
+          ]
+        }
+      ]
+    },
+    "store_delivery": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Southside corner store",
+      "art": "img/southside.jpg",
+      "loc": [
+        9,
+        14
+      ],
+      "look": [
+        9,
+        13
+      ],
+      "music": "drive",
+      "amb": "radio",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "A stack of delivery slips is pinned beside the register. Bread, cooking oil, bottled water. One weekly charge has no goods beside it: Velvet collection."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "That's not a delivery."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The owner says the collector uses the back of the club. The charges go up whenever a shop complains. He lets me copy the line, but asks you not to take the original."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Your name stays out of it. I only need the line."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Copy logged. This supports the shop collection story; it does not identify who sits above the collector."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return the slips and stay in the store",
+              "goto": "corner_store"
+            },
+            {
+              "label": "Ask what the owner knows about courtside",
+              "goto": "corner_rumor",
+              "effects": {
+                "setFlag": "harborHint"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "court_kids": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Southside — the court",
+      "art": "img/harbor.jpg",
+      "loc": [
+        5,
+        16
+      ],
+      "look": [
+        5,
+        14
+      ],
+      "music": "blues",
+      "amb": "court",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "The ball rolls against your shoe. A girl calls for it, then tells her friends to stop shouting directions over each other."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "One voice. Where do you want it?"
+            },
+            {
+              "speaker": "glasses",
+              "text": "She claps twice at the side gate. You roll the ball toward the sound. Clean return. The argument about the drain cover ends in a cheer."
+            },
+            {
+              "speaker": "glasses",
+              "text": "They call the man on the bench Coach, though he never picks a team. When somebody gets hurt, he is already standing. When a car slows outside, he stops watching the ball."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Keep playing. I'll speak to Coach."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Ask why the sound of the game feels familiar",
+              "goto": "court_memory",
+              "effects": {
+                "setFlag": "courtMemory"
+              }
+            },
+            {
+              "label": "Return to the courtside choices",
+              "goto": "court_intro"
+            },
+            {
+              "label": "Walk back through the alley",
+              "goto": "alley_walk"
+            }
+          ]
+        }
+      ]
+    },
+    "court_memory": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Southside — the court",
+      "art": "img/harbor.jpg",
+      "loc": [
+        5,
+        16
+      ],
+      "look": [
+        5,
+        14
+      ],
+      "music": "blues",
+      "amb": "court",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "stoneface",
+              "text": "Used to listen to games through the kitchen radio. Salena would whisper the score before the announcer could finish."
+            },
+            {
+              "speaker": "glasses",
+              "text": "On the court, somebody misses. The fence rattles. A whole row of spectators inhales together."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "That sound. Everybody believing the ball will go in, right up until it doesn't. You don't need a picture for that."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The next shot drops through the chain. You leave the radio memory where it belongs: beside a game still being played."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the game",
+              "goto": "court_intro"
+            },
+            {
+              "label": "Talk to the kids by the gate",
+              "goto": "court_kids",
+              "effects": {
+                "setFlag": "metCourtKids"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "court_listen": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Southside — the court",
+      "art": "img/harbor.jpg",
+      "loc": [
+        5,
+        16
+      ],
+      "look": [
+        5,
+        14
+      ],
+      "music": "blues",
+      "amb": "court",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "You stay behind the sideline. Four quick bounces. A shoe drags. The player with the ball calls for a screen; his teammate is already moving."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "The words come late. The feet tell you first."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The quiet man taps the bench once before the pass leaves the hand. He saw the opening early. When the shot falls, he does not celebrate. He checks the gate."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Watching the court. Guarding the block. Now I know which man we're here for."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the courtside choices",
+              "goto": "court_intro"
+            },
+            {
+              "label": "Approach the quiet man",
+              "goto": "harbor_meet"
+            }
+          ]
+        }
+      ]
+    },
+    "crew_pause": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Southside — under the overpass",
+      "art": "img/twins.jpg",
+      "loc": [
+        11,
+        16
+      ],
+      "look": [
+        12,
+        16
+      ],
+      "music": "noir",
+      "amb": "night",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "nia",
+              "text": "Before we become an army, can somebody admit this is a terrible meeting room? Every truck steals the last word."
+            },
+            {
+              "speaker": "nyx",
+              "text": "That's why we're here. Harder to hear us from the street."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Either of you want out, say it now. Salena doesn't get to choose for you. Neither do I."
+            },
+            {
+              "speaker": "nyx",
+              "text": "We chose before you asked. Ask again tomorrow if it helps."
+            },
+            {
+              "speaker": "harbor",
+              "text": "Let the phone ring once more. A crew should know who's standing beside them before somebody gives an order."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Rejoin the crew and answer the call",
+              "goto": "crew_meet"
             }
           ]
         }
