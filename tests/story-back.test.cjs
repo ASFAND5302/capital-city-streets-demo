@@ -117,6 +117,30 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  reset();await scene('dan_clue');await choose('Ask Dan what');
  const follow=story.scenes.dan_followup.nodes[0].lines;
  ok(!e.state.flags.harborFees&&follow.filter(l=>l.condition?.flag==='harborFees').length===2,'harbor evidence follow-up remains conditional, not assumed');
+ // v5.8: optional Chapter Four exploration must not bypass required gates.
+ reset();await scene('c4_open');await choose('Ask Sam what');ok(e.state.flags.samBriefed,'Sam briefing logged');await choose('Return to the precinct');
+ await choose('Pause by the precinct');ok(e.state.flags.precinctMemorial,'memorial logged');await choose('Return to Sam');
+ ok(g._current().scene==='c4_open','pre-entry moments return to original approach');
+ await scene('evidence_room');await choose('Examine the property');ok(e.state.flags.sealNotes&&!e.state.flags.ledger,'seal examination does not collect locked ledger');
+ await choose('Return to the locked');ok(!el('choices').children.some(b=>b.dataset.label.startsWith('Enter the code')),'keypad still requires three clues');
+ reset();await scene('hitmen_board');ok(!el('choices').children.some(b=>b.dataset.label.startsWith('Compare the recovered')),'crosscheck requires recovered ledger');
+ e.apply({setFlags:['ledger','storeDelivery','harborFees','sealNotes'],addItem:'precinct-ledger'});await scene('hitmen_board');
+ let spokenFrom=spoken.length;await choose('Compare the recovered');
+ ok(e.state.flags.evidenceCompared&&e.state.flags.ledger&&!e.state.flags.deduceHit&&!e.state.flags.ledgerCipher,'evidence review preserves ledger without solving puzzles');
+ ok(spoken.slice(spokenFrom).some(t=>t.includes('copied store slip'))&&spoken.slice(spokenFrom).some(t=>t.includes('harbor billing reference')),'found clues appear in conditional crosscheck dialogue');
+ g._key('journal');ok(spoken.at(-1).includes('safehouse evidence review'),'new review journal name');
+ g.back();await settle();await advance(500);ok(g._current().scene==='hitmen_board'&&e.state.flags.evidenceCompared,'back retains review discovery');
+ await choose('Check the plan with Nyx');ok(e.state.flags.nyxPrepared,'Nyx preparation logged');await choose('Return to the five');
+ ok(g._current().scene==='hitmen_board'&&e.state.cc===0&&e.state.health===100,'safehouse exploration has no numeric effects');
+ reset();await scene('hitmen_board');e.apply({setFlag:'ledger'});await scene('hitmen_board');spokenFrom=spoken.length;await choose('Compare the recovered');
+ ok(!spoken.slice(spokenFrom).some(t=>t.includes('copied store slip')||t.includes('harbor billing reference')),'unfound earlier leads are not invented');
+ reset();await scene('c4_marina');await choose('Listen from the public');ok(e.state.flags.marinaObserved&&!e.state.flags.marinaPass,'dock observation does not bypass guard');await choose('Return to the guard');
+ ok(!el('choices').children.some(b=>b.dataset.label==='Answer: the precinct evidence room'),'guard answer retains ledger requirement');
+ e.apply({setFlag:'ledger'});await scene('c4_marina');await choose('Answer: the precinct evidence');await choose('Step aside and listen');
+ ok(e.state.flags.lobbyObserved&&!e.state.flags.lobbyCard,'lobby pause does not give keycard');await choose('Return to the suite-number');
+ await choose('Ask for suite 9');await choose('Pause outside suite');ok(e.state.flags.suitePaused&&!e.state.flags.coords,'threshold pause does not collect coordinates');await choose('Return to the keycard');
+ await choose('Slide the lobby keycard');await choose('Review what to carry');ok(e.state.flags.coords&&e.state.flags.galaPrepared,'pre-gala review retains legitimate coordinates');
+ await choose('Return to the Chapter Four');ok(g._current().scene==='c4_end','review returns to chapter-completion choices');
  // Cross-scene cost, damage and chance outcomes replay without charging again.
  const fixture={scenes:{a:{location:'A',nodes:[{choices:[{label:'Pay and enter',goto:'b',effects:{cc:-50,health:-5,addItem:'pass'},chance:{fail:0}}]}]},b:{location:'B',nodes:[{choices:[{label:'Stay',goto:'b'}]}]}}};
  reset();g._set(fixture);e.apply({cc:200});g._show('a');await settle();await advance(500);const pay=fixture.scenes.a.nodes[0].choices[0];

@@ -19,9 +19,11 @@ for(const [sid,sc]of Object.entries(s)){
 }
 const reachable=new Set([story.start]),queue=[story.start];
 for(let i=0;i<queue.length;i++)for(const id of links.get(queue[i])||[])if(!reachable.has(id)){reachable.add(id);queue.push(id);}
-const additions=['tess_workbench','bonnie_damage_check','marlow_account','pier_fee_board','island_promenade','casino_listen','dan_followup','sera_history','sera_salena','sera_island_talk'];
+const ch4=['sam_precinct_brief','precinct_memorial','evidence_seals','safehouse_crosscheck','nyx_preparation','marina_workers','hotel_lobby_pause','suite_threshold','gala_preparation'];
+const ch3=['tess_workbench','bonnie_damage_check','marlow_account','pier_fee_board','island_promenade','casino_listen','dan_followup','sera_history','sera_salena','sera_island_talk'];
+const additions=[...ch3,...ch4];
 for(const id of additions){
- ok(reachable.has(id),`new scene reachable: ${id}`);ok(s[id].chapter===3,`chapter assignment: ${id}`);
+ ok(reachable.has(id),`new scene reachable: ${id}`);ok(s[id].chapter===(ch4.includes(id)?4:3),`chapter assignment: ${id}`);
  ok(!s[id].art||fs.existsSync(path.join(root,s[id].art)),`existing art: ${id}`);
  const visited=new Set([id]),todo=[id];let returns=false;
  for(let i=0;i<todo.length;i++)for(const dest of links.get(todo[i])||[]){if(!additions.includes(dest))returns=true;else if(!visited.has(dest)){visited.add(dest);todo.push(dest);}}
@@ -31,5 +33,6 @@ for(const id of additions){
 // Confirm that a route through Chapter Three exists without visiting new moments.
 const plain=new Set(['c3_open']),todo=['c3_open'];
 for(let i=0;i<todo.length;i++)for(const dest of links.get(todo[i])||[]){if(!additions.includes(dest)&&!plain.has(dest)){plain.add(dest);todo.push(dest);}}
-ok(plain.has('c3_end'),'new exploration does not gate chapter completion');
-console.log(`PASS: ${checks} content checks; ${Object.keys(s).length} scenes validated, all 10 Chapter Three additions reachable with exits.`);
+ok(plain.has('c3_end'),'new exploration does not gate Chapter Three completion');
+ok(plain.has('c4_end'),'new exploration does not gate Chapter Four completion');
+console.log(`PASS: ${checks} content checks; ${Object.keys(s).length} scenes validated, all 19 Chapter Three/Four additions reachable with exits.`);

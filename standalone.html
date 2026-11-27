@@ -3680,6 +3680,20 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
             {
               "label": "Go in through the evidence wing",
               "goto": "precinct1"
+            },
+            {
+              "label": "Ask Sam what he could not put in the briefing",
+              "goto": "sam_precinct_brief",
+              "effects": {
+                "setFlag": "samBriefed"
+              }
+            },
+            {
+              "label": "Pause by the precinct memorial before going in",
+              "goto": "precinct_memorial",
+              "effects": {
+                "setFlag": "precinctMemorial"
+              }
             }
           ]
         }
@@ -3916,6 +3930,13 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
                 "heat": 2,
                 "health": -15
               }
+            },
+            {
+              "label": "Examine the property seals outside the locked records cage",
+              "goto": "evidence_seals",
+              "effects": {
+                "setFlag": "sealNotes"
+              }
             }
           ]
         }
@@ -3948,6 +3969,23 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
             {
               "label": "Study the ledger's kill order first",
               "goto": "hitmen_deduce"
+            },
+            {
+              "label": "Compare the recovered ledger with the earlier leads",
+              "goto": "safehouse_crosscheck",
+              "effects": {
+                "setFlag": "evidenceCompared"
+              },
+              "condition": {
+                "flag": "ledger"
+              }
+            },
+            {
+              "label": "Check the plan with Nyx before leaving",
+              "goto": "nyx_preparation",
+              "effects": {
+                "setFlag": "nyxPrepared"
+              }
             }
           ]
         }
@@ -4343,6 +4381,13 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
                   "heat": 1
                 }
               }
+            },
+            {
+              "label": "Pause outside suite nine before choosing how to enter",
+              "goto": "suite_threshold",
+              "effects": {
+                "setFlag": "suitePaused"
+              }
             }
           ]
         }
@@ -4382,6 +4427,13 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
             {
               "label": "Return to title",
               "goto": "@menu"
+            },
+            {
+              "label": "Review what to carry into the gala",
+              "goto": "gala_preparation",
+              "effects": {
+                "setFlag": "galaPrepared"
+              }
             }
           ]
         }
@@ -4976,6 +5028,13 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
               "effects": {
                 "heat": 1
               }
+            },
+            {
+              "label": "Listen from the public dock before answering the guard",
+              "goto": "marina_workers",
+              "effects": {
+                "setFlag": "marinaObserved"
+              }
             }
           ]
         }
@@ -5039,6 +5098,13 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
               "goto": "hotel",
               "effects": {
                 "setFlag": "lobbyCard"
+              }
+            },
+            {
+              "label": "Step aside and listen to the hotel lobby",
+              "goto": "hotel_lobby_pause",
+              "effects": {
+                "setFlag": "lobbyObserved"
               }
             }
           ]
@@ -7133,6 +7199,401 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
             {
               "label": "Leave the bar and finish Chapter Three",
               "goto": "c3_end"
+            }
+          ]
+        }
+      ]
+    },
+    "sam_precinct_brief": {
+      "chapter": 4,
+      "chapterName": "The Takedown",
+      "location": "Midtown Strip",
+      "art": "img/precinct.jpg",
+      "music": "conspiracy",
+      "amb": "night",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "stoneface",
+              "text": "Three detectives you couldn’t buy. That supposed to reassure me?"
+            },
+            {
+              "speaker": "sam",
+              "text": "No. It’s supposed to tell you money won’t move them. Don’t mistake that for loyalty to anything decent."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "And the people on the night desk?"
+            },
+            {
+              "speaker": "sam",
+              "text": "Not your targets. Most are trying to finish a shift. Keep this about the records and the people protecting them."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The evidence-wing route is unchanged. A briefing is not clearance, and we still need the keypad clues inside."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Then we go in knowing the difference."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the precinct approach",
+              "goto": "c4_open"
+            }
+          ]
+        }
+      ]
+    },
+    "precinct_memorial": {
+      "chapter": 4,
+      "chapterName": "The Takedown",
+      "location": "Midtown Strip",
+      "art": "img/precinct.jpg",
+      "music": "conspiracy",
+      "amb": "night",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Beside the public steps, a memorial plaque sits below a rain-streaked lamp. Somebody has replaced the flowers. The paper around them is still dry."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Read the heading. Not the names. Those belong to people who aren’t here to explain themselves."
+            },
+            {
+              "speaker": "glasses",
+              "text": "In service to the city."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Salena believed words like that ought to cost something to say."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A cleaner moves a bucket clear of the entrance. You thank him and leave the flowers where they are."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to Sam and the evidence-wing entrance",
+              "goto": "c4_open"
+            }
+          ]
+        }
+      ]
+    },
+    "evidence_seals": {
+      "chapter": 4,
+      "chapterName": "The Takedown",
+      "location": "Precinct 9",
+      "art": "img/precinct.jpg",
+      "music": "conspiracy",
+      "amb": "precinct",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Before the locked cage: empty evidence sleeves in a returns tray. Printed spaces for a seal number, receiving officer and transfer signature. No private contents left inside."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "A signature proves who handled it. Not whether they told the truth."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Correct. A useful copy needs the surrounding page and its reference numbers, not just a name cut out of context."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Log the form layout. When we get the ledger, we keep enough of it to let someone check our work."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Layout noted. Nothing here opens the keypad or replaces the three clues."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the locked records and keypad choices",
+              "goto": "evidence_room"
+            }
+          ]
+        }
+      ]
+    },
+    "safehouse_crosscheck": {
+      "chapter": 4,
+      "chapterName": "The Takedown",
+      "location": "Safehouse",
+      "art": "img/hitmen.jpg",
+      "music": "noir",
+      "amb": "room",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "You clear a dry space on the safehouse table. The recovered ledger stays open as a full page, not a collection of convenient names."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The evidence-sleeve layout we noted reminds us what to preserve: page references, dates and the surrounding entries.",
+              "condition": {
+                "flag": "sealNotes"
+              }
+            },
+            {
+              "speaker": "glasses",
+              "text": "The copied store slip describes a Velvet collection charge. Keep it beside the ledger, but don’t claim the handwriting or payer matches without a proper comparison.",
+              "condition": {
+                "flag": "storeDelivery"
+              }
+            },
+            {
+              "speaker": "glasses",
+              "text": "The harbor billing reference is another separate lead. The public notice did not identify who approved the spending. That uncertainty stays in our notes.",
+              "condition": {
+                "flag": "harborFees"
+              }
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Write down what doesn’t fit, too. She didn’t spend her life building cases so I could finish this with a guess."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Working notes saved. This review does not decode the kill order. That is still a separate task."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the safehouse board",
+              "goto": "hitmen_board"
+            },
+            {
+              "label": "Study the kill-order puzzle",
+              "goto": "hitmen_deduce"
+            }
+          ]
+        }
+      ]
+    },
+    "nyx_preparation": {
+      "chapter": 4,
+      "chapterName": "The Takedown",
+      "location": "Safehouse",
+      "art": "img/hitmen.jpg",
+      "music": "noir",
+      "amb": "room",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "nyx",
+              "text": "Before you leave, tell me what happens if one of us stops answering."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "We don’t call silence permission to rush in."
+            },
+            {
+              "speaker": "nyx",
+              "text": "Good. Nia jokes when she’s worried. I get quiet. Neither one means we stopped listening."
+            },
+            {
+              "speaker": "nia",
+              "text": "I can hear both of you being serious from the other room. It’s unsettling."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Then keep us honest. Nobody becomes a name on this board just because I’m in a hurry."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The original leads remain on the table. No target has been confronted during this conversation."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the five-district board",
+              "goto": "hitmen_board"
+            }
+          ]
+        }
+      ]
+    },
+    "marina_workers": {
+      "chapter": 4,
+      "chapterName": "The Takedown",
+      "location": "The Island — marina",
+      "art": "img/harbor.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "You step out of the boarding lane, still on the public side of the guard. A porter pulls a luggage cart over a loose board and swears under his breath."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Same loose board every night?"
+            },
+            {
+              "speaker": "glasses",
+              "text": "He says the guests complain about the sound, not the hole. Then he catches the guard watching and goes back to work."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I won’t make you answer questions on somebody else’s clock."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The guard is still waiting for the original answer. Listening here does not grant a marina pass."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the guard’s question",
+              "goto": "c4_marina"
+            }
+          ]
+        }
+      ]
+    },
+    "hotel_lobby_pause": {
+      "chapter": 4,
+      "chapterName": "The Takedown",
+      "location": "The Island — hotel lobby",
+      "art": "img/mansion.jpg",
+      "music": "mystery",
+      "amb": "mansion",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Away from the bellhop’s desk, the lobby loses its polished echo. A pianist flexes sore fingers between songs. A service door lets out the sound of stacked plates."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Another room that makes its work disappear."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The pianist starts again before anyone notices the pause. At the desk, the bellhop is still waiting for your suite request."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Let’s not spend someone else’s night pretending we belong here."
+            },
+            {
+              "speaker": "glasses",
+              "text": "You return without taking a key. The suite-number choice is still yours."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the suite-number choices",
+              "goto": "c4_lobby"
+            }
+          ]
+        }
+      ]
+    },
+    "suite_threshold": {
+      "chapter": 4,
+      "chapterName": "The Takedown",
+      "location": "The Island",
+      "art": "img/casino.jpg",
+      "music": "mystery",
+      "amb": "mansion",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Outside suite nine, the corridor carpet swallows your last step. A service trolley waits by the lift. Beyond the door, no footsteps answer yours."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Every door tonight has had somebody else’s life behind it."
+            },
+            {
+              "speaker": "glasses",
+              "text": "This one still needs a keycard or a successful lockpick. A quiet corridor is not an open lock."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "And when we have the coordinates, we take what we need. Not souvenirs."
+            },
+            {
+              "speaker": "glasses",
+              "text": "You check the door’s position with the back of your hand and return to the entry choices."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the keycard and lockpick choices",
+              "goto": "hotel"
+            }
+          ]
+        }
+      ]
+    },
+    "gala_preparation": {
+      "chapter": 4,
+      "chapterName": "The Takedown",
+      "location": "The Island",
+      "art": "img/casino.jpg",
+      "music": "victory",
+      "amb": "mansion",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Before the next move, you review the case rather than the guest list. What is known, what is copied, and what still needs to be heard from the people at the top."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Keep the originals safe. I don’t want one bad night to be the only place the truth exists."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The coordinates are logged. The gala is the next lead, not a promise that every door inside will open.",
+              "condition": {
+                "flag": "coords"
+              }
+            },
+            {
+              "speaker": "glasses",
+              "text": "This saved case has no coordinates flag yet. The review will not invent one; return through the hotel entry choices if you need to collect it.",
+              "condition": {
+                "notFlag": "coords"
+              }
+            },
+            {
+              "speaker": "stoneface",
+              "text": "And remind me why I’m going in if I start enjoying the sound of my own threats."
+            },
+            {
+              "speaker": "glasses",
+              "text": "For Salena. And for a city that has to keep living after Saturday."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the Chapter Four closing choices",
+              "goto": "c4_end"
             }
           ]
         }
@@ -12192,7 +12653,7 @@ const Economy = (() => {
 /* === src/game.js === */
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.7 — scene exploration, Chapter Three batch.
+   v5.8 — scene exploration, Chapter Four batch.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -13059,6 +13520,11 @@ const Game = (() => {
 
   /* v4.0: Case journal — quest/clue recap, Hero's Call style (J key) */
   const CLUE_NAMES = {
+    samBriefed: 'Sam’s precinct briefing', precinctMemorial: 'the precinct memorial pause',
+    sealNotes: 'the evidence-sleeve form layout', evidenceCompared: 'the safehouse evidence review',
+    nyxPrepared: 'the crew’s check-in plan', marinaObserved: 'the public dock observation',
+    lobbyObserved: 'the hotel lobby pause', suitePaused: 'the suite-nine threshold pause',
+    galaPrepared: 'the pre-gala case review',
     tessBench: 'Tess’s memory at the workbench', bonnieChecked: 'Bonnie’s damage assessment',
     marlowAccount: 'Marlow’s account of Salena’s questions', harborFees: 'the copied harbor billing reference',
     islandWorkers: 'the island’s working promenade', casinoListened: 'Dan’s tell beneath the casino noise',

@@ -1,6 +1,6 @@
 # Scene exploration progress
 
-Current release: **v5.7**. Batch 1 (Chapters One and Two) and batch 2 (Chapter Three) are complete. Chapters Four and Five remain pending.
+Current release: **v5.8**. Chapters One through Four have received exploration batches. Chapter Five remains pending.
 
 # v5.6 — Batch 1
 
@@ -55,8 +55,28 @@ Verification: the story integration suite passes **204 checks across 128 scenes*
 
 These are automated checks with DOM/audio stubs, not real-browser, screen-reader or blind-player playtest results. Dialogue pacing and voice delivery still need hands-on review.
 
+## v5.8 — Batch 3: Chapter Four
+
+Nine optional scenes were added:
+
+- Sam’s pre-entry briefing distinguishes the targets from ordinary night staff.
+- A precinct memorial pause adds a personal moment before the infiltration.
+- Evidence-sleeve examination outside the records cage records a form layout, not the locked ledger.
+- A safehouse evidence review compares the recovered ledger with optional earlier leads. The store slip and harbor reference are mentioned only if discovered; uncertainties stay explicit.
+- Nyx and Nia discuss the crew’s check-in plan before the hunt.
+- Public-dock observation gives the marina’s workers a moment without granting a pass.
+- Hotel-lobby listening lets the player pause without taking a keycard.
+- A suite-nine threshold pause returns to the existing entry choices without awarding coordinates.
+- A pre-gala case review returns to the chapter-closing choices. It acknowledges coordinates only if collected.
+
+New journal names cover all nine moments. The evidence review requires the recovered-ledger flag. None of these additions changes money, health, heat or level, and none grants the existing keypad clues, kill-order solution, marina pass, keycard or coordinates. All original combat scenes and puzzle choices remain unchanged. No new art or recorded voices were added; existing assets and character narration profiles are used.
+
+Verification: **232 story integration checks across 137 scenes**, **985 content checks**, and **5,525 city checks** passed. Checks cover gate preservation, conditional references, journal entries, return paths, clue retention, no new numeric economy effects, and original completion routes that avoid the optional additions. Existing scenes outside the seven Chapter Four attachment points were compared with the previous release and found unchanged. Source syntax and standalone parity were checked.
+
+The automated harness uses DOM/audio stubs. Real-browser speech timing, screen-reader behaviour and blind-player usability still need hands-on review.
+
 ## Continue from here
 
-Next: **Chapter Four scene exploration**, followed by Chapter Five. Review the precinct approach and evidence, safehouse preparation, island/hotel transitions and final gala for useful optional moments without interrupting combat or removing required puzzles.
+Next: **Chapter Five scene exploration** — mansion approach, gala, service halls and end-of-case character moments. Preserve the final choices, required challenges and existing endings.
 
-The email’s in-story Bonnie driving tour, High Power Football drive-by and speedboat cruising/music/speed choices remain separate, later work. They have not been implemented in either exploration batch. The open-world roadmap’s accessible-navigation Step 2 is also separate from this email-driven story-content work.
+The email’s in-story Bonnie driving tour, High Power Football drive-by and speedboat cruising/music/speed choices remain separate, later work. They have not been implemented in the scene-exploration batches. The open-world roadmap’s accessible-navigation Step 2 is also separate from this email-driven story-content work.
