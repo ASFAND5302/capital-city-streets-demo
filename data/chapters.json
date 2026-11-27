@@ -3543,6 +3543,13 @@
                 "heat": 2
               },
               "sfx": "boom"
+            },
+            {
+              "label": "Check in with the crew before choosing an entrance",
+              "goto": "mansion_checkin",
+              "effects": {
+                "setFlag": "mansionChecked"
+              }
             }
           ]
         }
@@ -3583,6 +3590,13 @@
                   "heat": 1
                 },
                 "failGoto": "gate_quiet"
+              }
+            },
+            {
+              "label": "Wait in cover and listen to one patrol cycle",
+              "goto": "garden_patrol_pause",
+              "effects": {
+                "setFlag": "gardenListened"
               }
             }
           ]
@@ -3661,6 +3675,20 @@
             {
               "label": "Decode the guest list",
               "goto": "guest_cipher"
+            },
+            {
+              "label": "Listen from the edge of the quartet’s platform",
+              "goto": "gala_quartet",
+              "effects": {
+                "setFlag": "quartetHeard"
+              }
+            },
+            {
+              "label": "Read the charity program near the ballroom entrance",
+              "goto": "gala_program",
+              "effects": {
+                "setFlag": "galaProgram"
+              }
             }
           ]
         }
@@ -3701,6 +3729,13 @@
                   "health": -15
                 },
                 "failGoto": "gala2"
+              }
+            },
+            {
+              "label": "Use the steam cover to check the service corridor",
+              "goto": "service_alcove",
+              "effects": {
+                "setFlag": "serviceObserved"
               }
             }
           ]
@@ -3955,6 +3990,20 @@
             {
               "label": "Walk Harbor's court one last time",
               "goto": "epilogue_harbor"
+            },
+            {
+              "label": "Take a quiet moment for Salena on the chapel steps",
+              "goto": "chapel_remembrance",
+              "effects": {
+                "setFlag": "salenaRemembered"
+              }
+            },
+            {
+              "label": "Ask the crew what happens tomorrow",
+              "goto": "crew_tomorrow",
+              "effects": {
+                "setFlag": "crewTomorrow"
+              }
             }
           ]
         }
@@ -3987,6 +4036,13 @@
             {
               "label": "Stay for the sunset",
               "goto": "the_end"
+            },
+            {
+              "label": "Stay on the porch and listen a little longer",
+              "goto": "sera_shared_quiet",
+              "effects": {
+                "setFlag": "seraQuiet"
+              }
             }
           ]
         }
@@ -6658,6 +6714,338 @@
             {
               "label": "Return to the Chapter Four closing choices",
               "goto": "c4_end"
+            }
+          ]
+        }
+      ]
+    },
+    "mansion_checkin": {
+      "chapter": 5,
+      "chapterName": "The Grand Finale",
+      "location": "Upper Hills",
+      "art": "img/mansion.jpg",
+      "music": "finale",
+      "amb": "mansion",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "stoneface",
+              "text": "Last chance to tell me something I need to hear. Not something that sounds brave."
+            },
+            {
+              "speaker": "nyx",
+              "text": "We’re here. We know the routes. We don’t know everything waiting inside."
+            },
+            {
+              "speaker": "nia",
+              "text": "And we’re allowed to say that without you looking disappointed. Figuratively looking."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Extraction is a job, not a miracle. When I call, listen."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I will. Nobody stays behind because I wanted a better last line."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Both entrances remain on the plan. No approach has been chosen yet."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the quiet and loud entrance choices",
+              "goto": "c5_open"
+            }
+          ]
+        }
+      ]
+    },
+    "garden_patrol_pause": {
+      "chapter": 5,
+      "chapterName": "The Grand Finale",
+      "location": "Mansion Gardens",
+      "art": "img/mansion.jpg",
+      "music": "tense",
+      "amb": "night",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "You stay behind the wall. Gravel shifts under two sets of boots. A radio gives a brief hiss; a guard clears his throat. Then the steps separate."
+            },
+            {
+              "speaker": "nia",
+              "text": "They walk past those roses all night. Bet neither knows what they smell like."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "People stop hearing things they think they own."
+            },
+            {
+              "speaker": "glasses",
+              "text": "One cycle observed. You have not crossed. The same six-second overlap remains your opportunity, and mistiming it still carries a risk."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the crossing choices",
+              "goto": "gate_quiet"
+            }
+          ]
+        }
+      ]
+    },
+    "gala_quartet": {
+      "chapter": 5,
+      "chapterName": "The Grand Finale",
+      "location": "The Gala — Ballroom",
+      "art": "img/gala.jpg",
+      "music": "quartet",
+      "amb": "mansion",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "At the edge of the room, the quartet keeps playing while the private guards watch the floor. A bow catches a string. The player recovers before the next beat."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Somebody in this room still doing honest work."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The cellist turns a page with a shoe holding the stand steady. No audience applause. Only the next request waiting."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Let them finish the phrase. We’re not here for them."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The guards are still ahead. Listening has not cleared the ballroom or solved either of its puzzles."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the ballroom choices",
+              "goto": "gala1"
+            }
+          ]
+        }
+      ]
+    },
+    "gala_program": {
+      "chapter": 5,
+      "chapterName": "The Grand Finale",
+      "location": "The Gala — Ballroom",
+      "art": "img/gala.jpg",
+      "music": "quartet",
+      "amb": "mansion",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "The charity program lists sponsors, a dinner schedule and a promise to serve the city. No payment records are attached. A printed promise is not an audit."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Who does the thank-you page remember?"
+            },
+            {
+              "speaker": "glasses",
+              "text": "Patrons and committee chairs. Not the people carrying the trays."
+            },
+            {
+              "speaker": "glasses",
+              "text": "You have the earlier harbor billing reference in your notes. Keep this program separate; matching civic language alone does not establish a transaction.",
+              "condition": {
+                "flag": "harborFees"
+              }
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Copy the heading and put it back. We brought evidence. We don’t need to manufacture more."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Program note logged. The guest-list cipher remains a separate choice."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return the program and rejoin the ballroom choices",
+              "goto": "gala1"
+            }
+          ]
+        }
+      ]
+    },
+    "service_alcove": {
+      "chapter": 5,
+      "chapterName": "The Grand Finale",
+      "location": "The Gala — Service Halls",
+      "art": "img/gala.jpg",
+      "music": "quartet",
+      "amb": "mansion",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "While steam hides the corridor entrance, you take two breaths in a shallow alcove. A kitchen porter pulls a trolley clear of your path."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Keep going. This isn’t about you."
+            },
+            {
+              "speaker": "glasses",
+              "text": "He does. Plates settle against each other; the wheels fade toward the lift. You leave that route clear."
+            },
+            {
+              "speaker": "tess",
+              "text": "Roof call still stands. Keep this short."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The guards and PRIVATE door remain ahead. You have not opened the study or learned its code here."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return immediately to the service-hall choices",
+              "goto": "gala2"
+            }
+          ]
+        }
+      ]
+    },
+    "chapel_remembrance": {
+      "chapter": 5,
+      "chapterName": "The Grand Finale",
+      "location": "Capitol City",
+      "art": "img/ch1_end.jpg",
+      "music": "victory",
+      "amb": "night",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "On the chapel steps, you move aside to let a neighbor pass. Somewhere behind the doors, somebody stacks chairs for the morning."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I kept thinking the city would sound different when it was done."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A bus brakes. Someone laughs too loudly across the street. The bell starts its next hour."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Maybe that’s enough. People getting another ordinary day."
+            },
+            {
+              "speaker": "glasses",
+              "text": "You let the bell finish. The next route can wait until you choose it."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the crew and the epilogue routes",
+              "goto": "epilogue_choice"
+            }
+          ]
+        }
+      ]
+    },
+    "crew_tomorrow": {
+      "chapter": 5,
+      "chapterName": "The Grand Finale",
+      "location": "Capitol City",
+      "art": "img/ch1_end.jpg",
+      "music": "victory",
+      "amb": "night",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "stoneface",
+              "text": "Tomorrow. Not the next target. What do you actually want?"
+            },
+            {
+              "speaker": "nia",
+              "text": "Breakfast somewhere that doesn’t have an escape route in the menu."
+            },
+            {
+              "speaker": "nyx",
+              "text": "Sleep. Then a conversation that isn’t held over an engine."
+            },
+            {
+              "speaker": "harbor",
+              "text": "The court needs a new net. People keep promising to bring one."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Small jobs. We can start there."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Nobody makes a speech. For once, the plan fits into a morning."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the chapel-step choices",
+              "goto": "epilogue_choice"
+            }
+          ]
+        }
+      ]
+    },
+    "sera_shared_quiet": {
+      "chapter": 5,
+      "chapterName": "The Grand Finale",
+      "location": "The Island",
+      "art": "img/epilogue.jpg",
+      "music": "sera",
+      "amb": "island",
+      "calm": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "sera",
+              "text": "You don’t have to tell me the whole night now."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Good. I don’t know where the beginning is anymore."
+            },
+            {
+              "speaker": "sera",
+              "text": "Then start with tomorrow. Tea or coffee?"
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Coffee. And no casino piano."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A cup touches the porch rail. Below you, a rope taps a mooring post in the same slow rhythm. Nobody asks you to make it mean anything."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the porch and sunset choice",
+              "goto": "epilogue_sera"
             }
           ]
         }

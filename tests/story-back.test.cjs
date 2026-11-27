@@ -141,6 +141,29 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  await choose('Ask for suite 9');await choose('Pause outside suite');ok(e.state.flags.suitePaused&&!e.state.flags.coords,'threshold pause does not collect coordinates');await choose('Return to the keycard');
  await choose('Slide the lobby keycard');await choose('Review what to carry');ok(e.state.flags.coords&&e.state.flags.galaPrepared,'pre-gala review retains legitimate coordinates');
  await choose('Return to the Chapter Four');ok(g._current().scene==='c4_end','review returns to chapter-completion choices');
+ // v5.9: final-chapter exploration keeps entrances, challenges and endings intact.
+ reset();e.apply({cc:400});await scene('c5_open');await choose('Check in with the crew');
+ ok(e.state.flags.mansionChecked&&e.state.heat===0,'mansion check-in does not choose loud approach');await choose('Return to the quiet');
+ ok(el('choices').children.some(b=>b.dataset.label==='Go quiet over the garden wall')&&el('choices').children.some(b=>b.dataset.label==='Go loud — Bonnie takes the gate'),'both original entrances remain');
+ await choose('Go quiet over');await choose('Wait in cover');ok(e.state.flags.gardenListened&&g._current().scene==='garden_patrol_pause','patrol observation stays in cover');await choose('Return to the crossing');
+ ok(g._current().scene==='gate_quiet'&&e.state.health===100&&e.state.heat===0,'patrol pause does not cross or inflict effects');
+ await choose('Cross on the six');await choose('Listen from the edge');ok(e.state.flags.quartetHeard&&!e.state.flags.toastTell&&!e.state.flags.guestCipher,'music moment does not solve ballroom puzzles');await choose('Return to the ballroom');
+ await choose('Read the charity program');ok(e.state.flags.galaProgram&&!e.state.flags.guestCipher,'program note is not guest cipher solution');
+ g._key('journal');ok(spoken.at(-1).includes('charity-program heading'),'new program note in spoken journal');g.back();await settle();await advance(500);
+ ok(g._current().scene==='gala1'&&e.state.flags.galaProgram,'back retains program discovery');
+ await choose('Take them in the waltz');await choose('Use the steam cover');
+ ok(e.state.flags.serviceObserved&&!e.state.flags.studyLock&&g._current().scene==='service_alcove','service observation does not open private door');await choose('Return immediately');
+ ok(g._current().scene==='gala2','service pause returns before challenge');
+ await choose('Steam-vent distraction');await choose('Press: soup, roast, sweet');await choose('Blind the sightline');
+ const finals=story.scenes.confront.nodes[0].choices;
+ ok(g._current().scene==='confront'&&finals.length===3&&finals.every(c=>['end_execution','end_suicide','end_exile'].includes(c.goto)),'all three final choices preserved');
+ await choose('EXILE');ok(g._current().scene==='end_exile','original ending reachable');await choose('Walk out');await choose('Take a quiet moment');
+ ok(e.state.flags.salenaRemembered,'chapel remembrance recorded');await choose('Return to the crew');await choose('Ask the crew what');
+ ok(e.state.flags.crewTomorrow&&e.state.cc===400&&e.state.health===100,'post-case moment has no economy effects');await choose('Return to the chapel-step');
+ ok(!el('choices').children.some(b=>b.dataset.label==='Return to the island — to Sera'),'Sera route remains unavailable without bond');
+ e.apply({setFlag:'seraBond'});await scene('epilogue_choice');await choose('Return to the island');await choose('Stay on the porch');
+ ok(e.state.flags.seraQuiet&&e.state.flags.seraBond,'bonded Sera route supports optional quiet scene');await choose('Return to the porch');
+ ok(g._current().scene==='epilogue_sera','quiet scene returns to original epilogue');await choose('Stay for the sunset');ok(g._current().scene==='the_end','original sunset still reaches final screen');
  // Cross-scene cost, damage and chance outcomes replay without charging again.
  const fixture={scenes:{a:{location:'A',nodes:[{choices:[{label:'Pay and enter',goto:'b',effects:{cc:-50,health:-5,addItem:'pass'},chance:{fail:0}}]}]},b:{location:'B',nodes:[{choices:[{label:'Stay',goto:'b'}]}]}}};
  reset();g._set(fixture);e.apply({cc:200});g._show('a');await settle();await advance(500);const pay=fixture.scenes.a.nodes[0].choices[0];

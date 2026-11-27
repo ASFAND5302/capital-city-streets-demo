@@ -1,6 +1,6 @@
 # Scene exploration progress
 
-Current release: **v5.8**. Chapters One through Four have received exploration batches. Chapter Five remains pending.
+Current release: **v5.9**. All five chapters have received an exploration batch: 38 additional scenes in total, bringing the story from 107 to 145 scenes. This is not a claim that every original scene was rewritten.
 
 # v5.6 — Batch 1
 
@@ -75,8 +75,22 @@ Verification: **232 story integration checks across 137 scenes**, **985 content 
 
 The automated harness uses DOM/audio stubs. Real-browser speech timing, screen-reader behaviour and blind-player usability still need hands-on review.
 
+## v5.9 — Batch 4: Chapter Five
+
+Eight optional scenes were added: the crew’s mansion check-in, listening to a patrol cycle from cover, the quartet’s working musicians, the charity program, a brief service-corridor observation, remembering Salena on the chapel steps, the crew’s plans for tomorrow, and quiet conversation on Sera’s porch.
+
+New journal names cover all eight moments. The program’s harbor-reference line appears only if that earlier clue was collected; the program is not presented as a transaction record or a solution to the guest-list cipher. The service pause is brief and does not open the study. The patrol observation leaves the original crossing risk in place. The Sera porch addition is reached through the existing bonded epilogue, not through a new bypass.
+
+The three final decisions and their ending scenes are unchanged. Existing challenges, puzzle answers, rewards, original epilogue routes and the final screen are preserved. No numeric economy effects, new art or recorded performances were added. Existing assets and narration profiles handle the new content.
+
+Verification: **258 story integration checks across 145 scenes**, **1,112 content checks**, and **5,525 city checks** passed. Checks cover the new route returns and journal entries, preserved entrances and challenges, all three ending paths in the graph, the bonded Sera route and the original sunset completion. Existing scenes outside the six attachment points were compared with the previous release and found unchanged. Source syntax and standalone parity were checked.
+
+Automated checks use DOM/audio stubs. Real-browser narration timing, screen-reader interaction, blind-player usability and subjective pacing still need hands-on review.
+
 ## Continue from here
 
-Next: **Chapter Five scene exploration** — mansion approach, gala, service halls and end-of-case character moments. Preserve the final choices, required challenges and existing endings.
+The first scene-exploration pass now spans all five chapters. Next email item: **in-story Bonnie city cruising**, including area descriptions, meaningful explore/continue choices and the requested High Power Football drive-by (Jersey Black Bears versus Seattle Savages). This should be a story-menu activity, not a replacement for the existing 2D/3D free-roam map.
 
-The email’s in-story Bonnie driving tour, High Power Football drive-by and speedboat cruising/music/speed choices remain separate, later work. They have not been implemented in the scene-exploration batches. The open-world roadmap’s accessible-navigation Step 2 is also separate from this email-driven story-content work.
+After that: **speedboat exploration**, with marina/yacht observations, music changes, fast/chill choices and relevant context about the mayor’s lifestyle. Neither driving cruising nor boat cruising has been implemented by these exploration batches.
+
+The open-world roadmap’s accessible-navigation Step 2 remains separate from this email-driven story-content work.

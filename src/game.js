@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.8 — scene exploration, Chapter Four batch.
+   v5.9 — scene exploration, Chapter Five batch.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -867,6 +867,10 @@ const Game = (() => {
 
   /* v4.0: Case journal — quest/clue recap, Hero's Call style (J key) */
   const CLUE_NAMES = {
+    mansionChecked: 'the mansion approach check-in', gardenListened: 'a patrol cycle heard from cover',
+    quartetHeard: 'the gala quartet’s working musicians', galaProgram: 'the charity-program heading',
+    serviceObserved: 'the service-corridor workers', salenaRemembered: 'Salena remembered on the chapel steps',
+    crewTomorrow: 'the crew’s plans for tomorrow', seraQuiet: 'the shared quiet on Sera’s porch',
     samBriefed: 'Sam’s precinct briefing', precinctMemorial: 'the precinct memorial pause',
     sealNotes: 'the evidence-sleeve form layout', evidenceCompared: 'the safehouse evidence review',
     nyxPrepared: 'the crew’s check-in plan', marinaObserved: 'the public dock observation',
