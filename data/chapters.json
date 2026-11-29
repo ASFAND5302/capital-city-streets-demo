@@ -2476,12 +2476,20 @@
             {
               "label": "Run the fog bank at full throttle",
               "goto": "fog_dodge"
+            },
+            {
+              "label": "Drive the waters and explore before landing",
+              "goto": "boat_explore",
+              "effects": {
+                "setFlag": "boatExplored"
+              }
             }
           ]
         }
       ],
       "fx": "drive",
-      "amb": "boat"
+      "amb": "boat",
+      "boatCruise": true
     },
     "island_arrive": {
       "chapter": 3,
@@ -7657,6 +7665,492 @@
           ]
         }
       ]
+    },
+    "boat_explore": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — open-water choices",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "marlow",
+              "text": "We have room for a look around before the island. I stay at the second controls. You take the wheel when I give you the clear water."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Choose a narrated water route. We stay outside marked berths, swimmers and working lanes. You can approach the island at any time."
+            },
+            {
+              "speaker": "tess",
+              "text": "We can learn something without making every minute a chase."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Cruise slowly around the public marina channel",
+              "goto": "boat_marina",
+              "effects": {
+                "setFlag": "boatMarina"
+              }
+            },
+            {
+              "label": "Pass the yachts from the permitted channel",
+              "goto": "boat_yachts",
+              "effects": {
+                "setFlag": "boatYachts"
+              }
+            },
+            {
+              "label": "Ask about the mayor’s life on the waterfront",
+              "goto": "boat_mayor",
+              "effects": {
+                "setFlag": "boatMayor"
+              }
+            },
+            {
+              "label": "Take the wheel in clear open water",
+              "goto": "boat_open_water",
+              "effects": {
+                "setFlag": "boatHelm"
+              }
+            },
+            {
+              "label": "Chill out and catch some sun rays",
+              "goto": "boat_chill",
+              "effects": {
+                "setFlag": "boatRest"
+              }
+            },
+            {
+              "label": "Change or turn up the boat radio",
+              "goto": "boat_radio"
+            },
+            {
+              "label": "Return to the original crossing choices",
+              "goto": "speedboat"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_marina": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — public marina channel",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Marlow guides you along the marked public channel at no-wake speed. A dinghy rocks beside a repair pontoon. Someone tests an outboard, cuts it, then tries again."
+            },
+            {
+              "speaker": "marlow",
+              "text": "A marina’s a neighborhood with ropes. That mechanic knows which engines belong home before their owners make the turn."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "And which ones don’t?"
+            },
+            {
+              "speaker": "marlow",
+              "text": "Those get a longer look. Keep our wake small and give the working boats room."
+            },
+            {
+              "speaker": "glasses",
+              "text": "You follow his spoken bearings. No private berth is entered; the island remains ahead."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_yachts": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — yacht berths",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "From the permitted channel, polished hulls sit beyond a line of private berths. A crew member coils a shore-power cable while somebody above asks why lunch is late."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Even lunch comes with a crew here."
+            },
+            {
+              "speaker": "marlow",
+              "text": "People see a yacht and think freedom. Maintenance, fuel, berths, staff. Freedom sends invoices."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Your earlier harbor-fee copy listed municipal hospitality references. It did not identify the approver. These boats alone do not fill that gap.",
+              "condition": {
+                "flag": "harborFees"
+              }
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Then we look from out here. No boarding. No pretending a nice hull is evidence."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Ask who pays for that waterfront lifestyle",
+              "goto": "boat_mayor",
+              "effects": {
+                "setFlag": "boatMayor"
+              }
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_mayor": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — waterfront accounts",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "marlow",
+              "text": "The mayor likes waterfront receptions. You hear the speeches from the fishing quay. New glasses, hired launches, caterers packing up long after the guests go home."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Living well, then. While the shops count every collection charge."
+            },
+            {
+              "speaker": "marlow",
+              "text": "Living very well. But if you want me to swear which account paid for a particular yacht, I can’t. I ferry people. I don’t keep the mayor’s books."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Observation logged as Marlow’s account, not verified ownership or an audited payment trail."
+            },
+            {
+              "speaker": "tess",
+              "text": "Then we keep following the records. A good view tells you what to ask, not what the answer has to be."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_open_water": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — clear open water",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Beyond the no-wake zone, Marlow checks the marked channel, other traffic and the water ahead before passing you the wheel."
+            },
+            {
+              "speaker": "marlow",
+              "text": "Hands light. I call the bearing and keep the second controls. We’re not guessing our way through a marina."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Remote link is clear, Stoneface. On this stretch, with Marlow’s approval, we can make a short run up to forty knots. Not in the fog. Not among those berths."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Good. Tell me where the room is, not just how fast the engine wants to go."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Go fast on Marlow’s cleared straight",
+              "goto": "boat_fast",
+              "effects": {
+                "setFlag": "boatFast"
+              }
+            },
+            {
+              "label": "Stay at an easy cruising pace",
+              "goto": "boat_easy",
+              "effects": {
+                "setFlag": "boatEasy"
+              }
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_fast": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — controlled speed run",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "marlow",
+              "text": "Clear straight ahead. Hold my spoken bearing. Bring her up smoothly; I have the second controls."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The bow lifts. Wind fills the gap between engine notes. This is a brief run in checked open water, not the fog-bank route."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Thirty knots. Thirty-five. Forty for the short straight. That’s our agreed ceiling here, not an invitation to find another one."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I can feel every argument the hull has with the water."
+            },
+            {
+              "speaker": "marlow",
+              "text": "And now we ease back. Channel marker coming up. Speed belongs where you can give it back."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the open-water helm choices",
+              "goto": "boat_open_water"
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_easy": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — easy cruising",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "You hold an easy pace while Marlow calls the bearing. A passing ferry’s wake reaches you as a broad, slow lift."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I expected the engine to do all the talking."
+            },
+            {
+              "speaker": "marlow",
+              "text": "Most of the useful conversation happens when you stop drowning it out."
+            },
+            {
+              "speaker": "tess",
+              "text": "For once, nobody’s asking us to floor it. Let’s enjoy that."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the open-water helm choices",
+              "goto": "boat_open_water"
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ],
+      "calm": true
+    },
+    "boat_chill": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — sheltered pause",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Marlow takes the controls in a sheltered permitted waiting area. He checks the drifting room and keeps watch while you sit back."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Chill out and catch some sun rays. That was the plan, wasn’t it?"
+            },
+            {
+              "speaker": "tess",
+              "text": "If you mean the last leftover warmth before the crossing turns cold, take it. The city lights are already doing most of the work."
+            },
+            {
+              "speaker": "glasses",
+              "text": "It is still the evening crossing, not a sudden change to midday. The breeze settles; for a moment, there is nothing you need to answer."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I’ll take quiet. Put it on the list of things we’re coming back for."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ],
+      "calm": true
+    },
+    "boat_radio": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — boat radio",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "marlow",
+              "text": "Radio’s yours. Pick the coastal mix or change the music. Keep enough room to hear the channel calls."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The upbeat mixes change the actual music and temporarily raise the music mix above its usual level. Speech still ducks it. A master volume of zero stays silent."
+            },
+            {
+              "speaker": "tess",
+              "text": "When we land, the boat-only boost ends. Your normal volume settings stay yours."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Turn up the radio and play the upbeat drive mix",
+              "goto": "boat_radio",
+              "boatRadio": {
+                "mood": "boat_upbeat",
+                "boosted": true
+              }
+            },
+            {
+              "label": "Turn up the radio and play the late-night city mix",
+              "goto": "boat_radio",
+              "boatRadio": {
+                "mood": "midtown",
+                "boosted": true
+              }
+            },
+            {
+              "label": "Play the coastal mix at normal level",
+              "goto": "boat_radio",
+              "boatRadio": {
+                "mood": "sea",
+                "boosted": false
+              }
+            },
+            {
+              "label": "Lower the selected mix to normal level",
+              "goto": "boat_radio",
+              "boatRadio": {
+                "boosted": false
+              }
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ],
+      "calm": true
     }
   }
 }

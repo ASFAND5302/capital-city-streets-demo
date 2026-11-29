@@ -25,6 +25,14 @@ const OGAudio = (() => {
   let isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   let mobileUnlocked = false;
   let isDucked = false;
+  let sceneBoost = 1;
+  const musicLevel = (factor = 0.38) => Math.min(1, musVol * sceneBoost * factor);
+  function setSceneBoost(value) {
+    sceneBoost = Number.isFinite(value) ? Math.max(1, Math.min(1.4, value)) : 1;
+    const level = musicLevel(currentTrack && currentTrack.includes('fight') ? 0.82 : 0.38) * (isDucked ? 0.32 : 1);
+    if (musicGain) { try { musicGain.gain.cancelScheduledValues(ac().currentTime); musicGain.gain.setTargetAtTime(level, ac().currentTime, 0.15); } catch (e) {} }
+    else if (musicEl) musicEl.volume = level;
+  }
   
   let musVol = (() => { const v = parseFloat(localStorage.getItem('ccs-oga-musvol') ?? '0.38'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.38; })();
   let sfxVol = (() => { const v = parseFloat(localStorage.getItem('ccs-oga-sfxvol') ?? '0.75'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.75; })();
@@ -110,6 +118,7 @@ const OGAudio = (() => {
   };
 
   const MOOD_TO_TRACK = {
+    boat_upbeat: 'noir_crime',
     noir: 'noir_main', tense: 'noir_crime', mystery: 'ch1_echo', velvet: 'ch2_velvet',
     diner: 'pixabay_rain', drive: 'safehouse_warm', night: 'noir_main', menu: 'ch3_casino',
     safehouse: 'safehouse_warm', apartment: 'ch1_echo', chapel: 'pixabay_rain', sacred: 'pixabay_rain',
@@ -243,11 +252,11 @@ const OGAudio = (() => {
     try {
       const a = ac();
       const src = a.createMediaElementSource(musicEl);
-      musicGain = a.createGain(); musicGain.gain.value = musVol * 0.38;
+      musicGain = a.createGain(); musicGain.gain.value = musicLevel();
       const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6200;
       const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 35;
       src.connect(hp).connect(lp).connect(musicGain).connect(a.destination);
-    } catch (e) { musicEl.volume = musVol * 0.38; }
+    } catch (e) { musicEl.volume = musicLevel(); }
     return musicEl;
   }
 
@@ -294,7 +303,7 @@ const OGAudio = (() => {
       if (isSame && !opts.force) return true;
       const generation = ++musicGeneration; musicStopping = false;
       const isFightTrack = trackId.includes('fight');
-      const softVol = isFightTrack ? musVol * 0.82 : musVol * 0.38;
+      const softVol = () => musicLevel(isFightTrack ? 0.82 : 0.38);
       // BUG FIX: Cancel any scheduled fade before crossfade
       if (musicGain) { try { musicGain.gain.cancelScheduledValues(ac().currentTime); } catch (e) {} }
       if (opts.crossfade !== false && musicGain) {
@@ -307,7 +316,7 @@ const OGAudio = (() => {
             if (generation !== musicGeneration) return;
             if (musicGain) {
               musicGain.gain.cancelScheduledValues(a.currentTime);
-              const finalVol = isDucked ? softVol * 0.32 : softVol;
+              const finalVol = isDucked ? softVol() * 0.32 : softVol();
               musicGain.gain.setTargetAtTime(finalVol, a.currentTime, 0.9);
             }
           }).catch(() => {});
@@ -316,7 +325,7 @@ const OGAudio = (() => {
         el.src = track.file; el.load();
         el.play().catch(() => {});
         if (musicGain) {
-          const finalVol = isDucked ? softVol * 0.32 : softVol;
+          const finalVol = isDucked ? softVol() * 0.32 : softVol();
           musicGain.gain.setTargetAtTime(finalVol, ac().currentTime, 0.35);
         }
       }
@@ -361,9 +370,9 @@ const OGAudio = (() => {
         if (fightGain) {
           const a = ac();
           fightGain.gain.cancelScheduledValues(a.currentTime);
-          const finalVol = isDucked ? 0.82 * musVol * 0.32 : 0.82 * musVol;
+          const finalVol = isDucked ? musicLevel(0.82) * 0.32 : musicLevel(0.82);
           fightGain.gain.setTargetAtTime(finalVol, a.currentTime, 0.25);
-        } else el.volume = isDucked ? 0.82 * musVol * 0.32 : 0.82 * musVol;
+        } else el.volume = isDucked ? musicLevel(0.82) * 0.32 : musicLevel(0.82);
         return true;
       }
       el.src = track.file; el.load();
@@ -371,9 +380,9 @@ const OGAudio = (() => {
         if (fightGain) {
           const a = ac();
           fightGain.gain.cancelScheduledValues(a.currentTime);
-          const finalVol = isDucked ? 0.82 * musVol * 0.32 : 0.82 * musVol;
+          const finalVol = isDucked ? musicLevel(0.82) * 0.32 : musicLevel(0.82);
           fightGain.gain.setTargetAtTime(finalVol, a.currentTime, 0.35);
-        } else el.volume = isDucked ? 0.82 * musVol * 0.32 : 0.82 * musVol;
+        } else el.volume = isDucked ? musicLevel(0.82) * 0.32 : musicLevel(0.82);
       }).catch(() => {});
       console.log(`[OGAudio] FIGHT MUSIC: ${track.title}`);
       return true;
@@ -394,11 +403,11 @@ const OGAudio = (() => {
         try { fightMusicEl.pause(); fightMusicEl.currentTime = 0; } catch (e) {}
         if (musicGain) {
           try {
-            const finalVol = isDucked ? musVol * 0.38 * 0.32 : musVol * 0.38;
+            const finalVol = isDucked ? musicLevel() * 0.32 : musicLevel();
             musicGain.gain.cancelScheduledValues(a.currentTime);
             musicGain.gain.setTargetAtTime(finalVol, a.currentTime, hard ? 0.2 : 0.6);
           } catch (e) {}
-        } else if (musicEl) musicEl.volume = isDucked ? musVol * 0.38 * 0.32 : musVol * 0.38;
+        } else if (musicEl) musicEl.volume = isDucked ? musicLevel() * 0.32 : musicLevel();
       }, delay);
       console.log(`[OGAudio] Fight stopped - hard=${hard}`);
     } catch (e) {}
@@ -449,61 +458,39 @@ const OGAudio = (() => {
   // BUG FIX: Added duck() method for TTS - was missing, caused loud music over voice
   function duck(on) {
     isDucked = !!on;
+    const factor = isDucked ? 0.32 : 1;
+    const apply = (gain, el, level) => {
+      if (gain) {
+        const a = ac();
+        gain.gain.cancelScheduledValues(a.currentTime);
+        gain.gain.setTargetAtTime(level, a.currentTime, isDucked ? 0.15 : 0.25);
+      } else if (el) el.volume = Math.max(0, Math.min(1, level));
+    };
     try {
-      const a = ac();
-      const t = a.currentTime;
-      const duckVol = 0.32;
-      if (on) {
-        if (musicGain) {
-          musicGain.gain.cancelScheduledValues(t);
-          musicGain.gain.setTargetAtTime(musicGain.gain.value * duckVol, t, 0.15);
-        }
-        if (fightGain) {
-          fightGain.gain.cancelScheduledValues(t);
-          fightGain.gain.setTargetAtTime(fightGain.gain.value * duckVol, t, 0.15);
-        }
-        if (ambientGain) {
-          ambientGain.gain.cancelScheduledValues(t);
-          ambientGain.gain.setTargetAtTime(ambientGain.gain.value * 0.5, t, 0.18);
-        }
-      } else {
-        if (musicGain && currentTrack) {
-          const isFight = currentTrack.includes('fight');
-          const target = isFight ? musVol * 0.82 : musVol * 0.38;
-          musicGain.gain.cancelScheduledValues(t);
-          musicGain.gain.setTargetAtTime(target, t, 0.25);
-        }
-        if (fightGain && fightMusicEl && !fightMusicEl.paused) {
-          fightGain.gain.cancelScheduledValues(t);
-          fightGain.gain.setTargetAtTime(musVol * 0.82, t, 0.25);
-        }
-        if (ambientGain && ambientEl && !ambientEl.paused) {
-          ambientGain.gain.cancelScheduledValues(t);
-          ambientGain.gain.setTargetAtTime(0.18 * sfxVol, t, 0.3);
-        }
-      }
-      console.log(`[OGAudio] Duck ${on ? 'ON' : 'OFF'} - fixing loud over voice bug`);
+      apply(musicGain, musicEl, musicLevel(currentTrack && currentTrack.includes('fight') ? 0.82 : 0.38) * factor);
+      apply(fightGain, fightMusicEl, musicLevel(0.82) * factor);
+      apply(ambientGain, ambientEl, 0.18 * sfxVol * (isDucked ? 0.5 : 1));
     } catch (e) {}
   }
 
   function setMusicVol(v) {
     musVol = Math.max(0, Math.min(1, v));
     localStorage.setItem('ccs-oga-musvol', String(musVol));
-    if (isDucked) return; // don't override ducked volume
+    const duckFactor = isDucked ? 0.32 : 1;
     if (musicGain) {
       try {
         const a = ac();
         musicGain.gain.cancelScheduledValues(a.currentTime);
-        musicGain.gain.setTargetAtTime(musVol * 0.38, a.currentTime, 0.25);
+        musicGain.gain.setTargetAtTime(musicLevel() * duckFactor, a.currentTime, 0.25);
       } catch (e) {}
-    } else if (musicEl) musicEl.volume = musVol * 0.38;
+    } else if (musicEl) musicEl.volume = musicLevel() * duckFactor;
     if (fightGain) {
       try {
         const a = ac();
         fightGain.gain.cancelScheduledValues(a.currentTime);
-        fightGain.gain.setTargetAtTime(musVol * 0.82, a.currentTime, 0.25);
+        fightGain.gain.setTargetAtTime(musicLevel(0.82) * duckFactor, a.currentTime, 0.25);
       } catch (e) {}
-    } else if (fightMusicEl) fightMusicEl.volume = musVol * 0.82;
+    } else if (fightMusicEl) fightMusicEl.volume = musicLevel(0.82) * duckFactor;
     if (ambientGain) {
       try {
         const a = ac();
@@ -637,7 +624,7 @@ const OGAudio = (() => {
 
   return {
     init, playRealSFX, playTrack, playMood, playChapter, playFight, stopFight, stopMusic, duck,
-    setMusicVol, setSFXVol, setEnabled, isEnabled, playAmbient, stopAmbient,
+    setSceneBoost, setMusicVol, setSFXVol, setEnabled, isEnabled, playAmbient, stopAmbient,
     playBeacon, startFootsteps, stopFootsteps, preloadSFX, unlockMobile, TRACKS, SFX_FILES, MOOD_TO_TRACK, CHAPTER_VIBE,
   };
 })();

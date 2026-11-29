@@ -36,12 +36,30 @@ async function advance(ms){now+=ms;for(const[k,t]of [...timers])if(t.at<=now){ti
  // A pending fade/crossfade must never pause or replace a newer track.
  timers.clear();now=0;let pauses=0;
  const fakeEl={paused:true,src:'',load:noop,play(){this.paused=false;return Promise.resolve();},pause(){this.paused=true;pauses++;}},param={value:1,cancelScheduledValues:noop,setTargetAtTime:noop,setValueAtTime:noop};
- const octx=vm.createContext({console:{log:noop,warn:noop,error:noop},navigator:{userAgent:''},localStorage:{getItem:()=>null},window:{},document:{addEventListener:noop},setTimeout:context.setTimeout,clearTimeout:context.clearTimeout,setInterval:noop,clearInterval:noop});
+ const octx=vm.createContext({console:{log:noop,warn:noop,error:noop},navigator:{userAgent:''},localStorage:{getItem:()=>null,setItem:noop},window:{},document:{addEventListener:noop},setTimeout:context.setTimeout,clearTimeout:context.clearTimeout,setInterval:noop,clearInterval:noop});
  let osrc=fs.readFileSync(path.join(root,'src/ogaudio.js'),'utf8');const at=osrc.lastIndexOf('  return {');
  osrc=osrc.slice(0,at)+'  globalThis.setup=(a,e,g)=>{ctx=a;musicEl=e;musicGain=g;};globalThis.trackIds=Object.keys(TRACKS);\n'+osrc.slice(at);
  vm.runInContext(osrc+'\nglobalThis.oga=OGAudio;',octx);octx.setup({state:'running',currentTime:0},fakeEl,{gain:param});
  const [one,two]=octx.trackIds;octx.oga.playTrack(one,{crossfade:false});octx.oga.stopMusic(true);octx.oga.playTrack(two,{crossfade:false});await advance(600);
  ok(pauses===0&&!fakeEl.paused,'old fade cannot stop new music');
  octx.oga.playTrack(one,{force:true});octx.oga.stopMusic(false);const stoppedSrc=fakeEl.src;await advance(500);ok(fakeEl.src===stoppedSrc&&fakeEl.paused,'stopped pending crossfade cannot restart music');
+ // v5.12: boat radio has distinct files, temporary gain and preserved duck/mute.
+ let lastLevel=0;param.setTargetAtTime=v=>lastLevel=v;param.setValueAtTime=v=>lastLevel=v;
+ octx.oga.setMusicVol(0.5);octx.oga.playMood('sea');await advance(400);const coastal=fakeEl.src;
+ octx.oga.playMood('boat_upbeat');await advance(400);const upbeat=fakeEl.src;
+ octx.oga.playMood('midtown');await advance(400);const cityMix=fakeEl.src;
+ ok(new Set([coastal,upbeat,cityMix]).size===3,'three boat presets select three different recorded files');
+ octx.oga.setSceneBoost(1.4);ok(Math.abs(lastLevel-0.5*1.4*0.38)<1e-8,'boat boost reaches recorded music gain');
+ octx.oga.duck(true);ok(Math.abs(lastLevel-0.5*1.4*0.38*0.32)<1e-8,'speech ducks boosted music');
+ octx.oga.setSceneBoost(1);ok(Math.abs(lastLevel-0.5*0.38*0.32)<1e-8,'leaving boat restores normal level while ducked');
+ octx.oga.setMusicVol(0);ok(lastLevel===0,'muting during narration immediately silences ducked music');
+ octx.oga.duck(false);octx.oga.setMusicVol(0);octx.oga.setSceneBoost(1.4);ok(lastLevel===0,'boat boost cannot override a muted master');
+ let genericLevel=0,writes=0;
+ const gctx=vm.createContext({console:{log:noop},navigator:{userAgent:''},localStorage:{getItem:()=>null,setItem:()=>writes++},window:{},document:{addEventListener:noop},setTimeout:noop,clearTimeout:noop,setInterval:noop,clearInterval:noop});
+ let gsrc=fs.readFileSync(path.join(root,'src/music.js'),'utf8');const gi=gsrc.lastIndexOf('  return {');
+ gsrc=gsrc.slice(0,gi)+'  globalThis.setupBoost=(a,g)=>{ctx=a;duckG=g;};\n'+gsrc.slice(gi);
+ vm.runInContext(gsrc+'\nglobalThis.mix=Music;',gctx);gctx.setupBoost({currentTime:0},{gain:{cancelScheduledValues:noop,setTargetAtTime:v=>genericLevel=v}});
+ gctx.mix.setSceneBoost(1.4);ok(genericLevel===1.4,'generative music receives boat gain');gctx.mix.duck(true);ok(Math.abs(genericLevel-1.4*0.32)<1e-8,'generative boost keeps narration ducking');
+ gctx.mix.setSceneBoost(1);ok(genericLevel===0.32&&writes===0,'temporary mix resets without rewriting master settings');
  console.log(`PASS: ${checks} audio cancellation/stop regression checks.`);
 })().catch(e=>{console.error(e);process.exitCode=1;});

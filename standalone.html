@@ -3412,12 +3412,20 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
             {
               "label": "Run the fog bank at full throttle",
               "goto": "fog_dodge"
+            },
+            {
+              "label": "Drive the waters and explore before landing",
+              "goto": "boat_explore",
+              "effects": {
+                "setFlag": "boatExplored"
+              }
             }
           ]
         }
       ],
       "fx": "drive",
-      "amb": "boat"
+      "amb": "boat",
+      "boatCruise": true
     },
     "island_arrive": {
       "chapter": 3,
@@ -8593,6 +8601,492 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
           ]
         }
       ]
+    },
+    "boat_explore": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — open-water choices",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "marlow",
+              "text": "We have room for a look around before the island. I stay at the second controls. You take the wheel when I give you the clear water."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Choose a narrated water route. We stay outside marked berths, swimmers and working lanes. You can approach the island at any time."
+            },
+            {
+              "speaker": "tess",
+              "text": "We can learn something without making every minute a chase."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Cruise slowly around the public marina channel",
+              "goto": "boat_marina",
+              "effects": {
+                "setFlag": "boatMarina"
+              }
+            },
+            {
+              "label": "Pass the yachts from the permitted channel",
+              "goto": "boat_yachts",
+              "effects": {
+                "setFlag": "boatYachts"
+              }
+            },
+            {
+              "label": "Ask about the mayor’s life on the waterfront",
+              "goto": "boat_mayor",
+              "effects": {
+                "setFlag": "boatMayor"
+              }
+            },
+            {
+              "label": "Take the wheel in clear open water",
+              "goto": "boat_open_water",
+              "effects": {
+                "setFlag": "boatHelm"
+              }
+            },
+            {
+              "label": "Chill out and catch some sun rays",
+              "goto": "boat_chill",
+              "effects": {
+                "setFlag": "boatRest"
+              }
+            },
+            {
+              "label": "Change or turn up the boat radio",
+              "goto": "boat_radio"
+            },
+            {
+              "label": "Return to the original crossing choices",
+              "goto": "speedboat"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_marina": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — public marina channel",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Marlow guides you along the marked public channel at no-wake speed. A dinghy rocks beside a repair pontoon. Someone tests an outboard, cuts it, then tries again."
+            },
+            {
+              "speaker": "marlow",
+              "text": "A marina’s a neighborhood with ropes. That mechanic knows which engines belong home before their owners make the turn."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "And which ones don’t?"
+            },
+            {
+              "speaker": "marlow",
+              "text": "Those get a longer look. Keep our wake small and give the working boats room."
+            },
+            {
+              "speaker": "glasses",
+              "text": "You follow his spoken bearings. No private berth is entered; the island remains ahead."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_yachts": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — yacht berths",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "From the permitted channel, polished hulls sit beyond a line of private berths. A crew member coils a shore-power cable while somebody above asks why lunch is late."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Even lunch comes with a crew here."
+            },
+            {
+              "speaker": "marlow",
+              "text": "People see a yacht and think freedom. Maintenance, fuel, berths, staff. Freedom sends invoices."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Your earlier harbor-fee copy listed municipal hospitality references. It did not identify the approver. These boats alone do not fill that gap.",
+              "condition": {
+                "flag": "harborFees"
+              }
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Then we look from out here. No boarding. No pretending a nice hull is evidence."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Ask who pays for that waterfront lifestyle",
+              "goto": "boat_mayor",
+              "effects": {
+                "setFlag": "boatMayor"
+              }
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_mayor": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — waterfront accounts",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "marlow",
+              "text": "The mayor likes waterfront receptions. You hear the speeches from the fishing quay. New glasses, hired launches, caterers packing up long after the guests go home."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Living well, then. While the shops count every collection charge."
+            },
+            {
+              "speaker": "marlow",
+              "text": "Living very well. But if you want me to swear which account paid for a particular yacht, I can’t. I ferry people. I don’t keep the mayor’s books."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Observation logged as Marlow’s account, not verified ownership or an audited payment trail."
+            },
+            {
+              "speaker": "tess",
+              "text": "Then we keep following the records. A good view tells you what to ask, not what the answer has to be."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_open_water": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — clear open water",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Beyond the no-wake zone, Marlow checks the marked channel, other traffic and the water ahead before passing you the wheel."
+            },
+            {
+              "speaker": "marlow",
+              "text": "Hands light. I call the bearing and keep the second controls. We’re not guessing our way through a marina."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Remote link is clear, Stoneface. On this stretch, with Marlow’s approval, we can make a short run up to forty knots. Not in the fog. Not among those berths."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Good. Tell me where the room is, not just how fast the engine wants to go."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Go fast on Marlow’s cleared straight",
+              "goto": "boat_fast",
+              "effects": {
+                "setFlag": "boatFast"
+              }
+            },
+            {
+              "label": "Stay at an easy cruising pace",
+              "goto": "boat_easy",
+              "effects": {
+                "setFlag": "boatEasy"
+              }
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_fast": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — controlled speed run",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "marlow",
+              "text": "Clear straight ahead. Hold my spoken bearing. Bring her up smoothly; I have the second controls."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The bow lifts. Wind fills the gap between engine notes. This is a brief run in checked open water, not the fog-bank route."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Thirty knots. Thirty-five. Forty for the short straight. That’s our agreed ceiling here, not an invitation to find another one."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I can feel every argument the hull has with the water."
+            },
+            {
+              "speaker": "marlow",
+              "text": "And now we ease back. Channel marker coming up. Speed belongs where you can give it back."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the open-water helm choices",
+              "goto": "boat_open_water"
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "boat_easy": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — easy cruising",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "You hold an easy pace while Marlow calls the bearing. A passing ferry’s wake reaches you as a broad, slow lift."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I expected the engine to do all the talking."
+            },
+            {
+              "speaker": "marlow",
+              "text": "Most of the useful conversation happens when you stop drowning it out."
+            },
+            {
+              "speaker": "tess",
+              "text": "For once, nobody’s asking us to floor it. Let’s enjoy that."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the open-water helm choices",
+              "goto": "boat_open_water"
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ],
+      "calm": true
+    },
+    "boat_chill": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — sheltered pause",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Marlow takes the controls in a sheltered permitted waiting area. He checks the drifting room and keeps watch while you sit back."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Chill out and catch some sun rays. That was the plan, wasn’t it?"
+            },
+            {
+              "speaker": "tess",
+              "text": "If you mean the last leftover warmth before the crossing turns cold, take it. The city lights are already doing most of the work."
+            },
+            {
+              "speaker": "glasses",
+              "text": "It is still the evening crossing, not a sudden change to midday. The breeze settles; for a moment, there is nothing you need to answer."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I’ll take quiet. Put it on the list of things we’re coming back for."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ],
+      "calm": true
+    },
+    "boat_radio": {
+      "chapter": 3,
+      "chapterName": "Waterfront / Island",
+      "location": "The Crossing — boat radio",
+      "art": "img/boat.jpg",
+      "music": "sea",
+      "amb": "boat",
+      "boatCruise": true,
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "marlow",
+              "text": "Radio’s yours. Pick the coastal mix or change the music. Keep enough room to hear the channel calls."
+            },
+            {
+              "speaker": "glasses",
+              "text": "The upbeat mixes change the actual music and temporarily raise the music mix above its usual level. Speech still ducks it. A master volume of zero stays silent."
+            },
+            {
+              "speaker": "tess",
+              "text": "When we land, the boat-only boost ends. Your normal volume settings stay yours."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Turn up the radio and play the upbeat drive mix",
+              "goto": "boat_radio",
+              "boatRadio": {
+                "mood": "boat_upbeat",
+                "boosted": true
+              }
+            },
+            {
+              "label": "Turn up the radio and play the late-night city mix",
+              "goto": "boat_radio",
+              "boatRadio": {
+                "mood": "midtown",
+                "boosted": true
+              }
+            },
+            {
+              "label": "Play the coastal mix at normal level",
+              "goto": "boat_radio",
+              "boatRadio": {
+                "mood": "sea",
+                "boosted": false
+              }
+            },
+            {
+              "label": "Lower the selected mix to normal level",
+              "goto": "boat_radio",
+              "boatRadio": {
+                "boosted": false
+              }
+            },
+            {
+              "label": "Choose another water route",
+              "goto": "boat_explore"
+            },
+            {
+              "label": "Finish cruising and approach the island quietly",
+              "goto": "island_arrive"
+            }
+          ]
+        }
+      ],
+      "calm": true
     }
   }
 },"city.json":{
@@ -10380,6 +10874,14 @@ const OGAudio = (() => {
   let isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   let mobileUnlocked = false;
   let isDucked = false;
+  let sceneBoost = 1;
+  const musicLevel = (factor = 0.38) => Math.min(1, musVol * sceneBoost * factor);
+  function setSceneBoost(value) {
+    sceneBoost = Number.isFinite(value) ? Math.max(1, Math.min(1.4, value)) : 1;
+    const level = musicLevel(currentTrack && currentTrack.includes('fight') ? 0.82 : 0.38) * (isDucked ? 0.32 : 1);
+    if (musicGain) { try { musicGain.gain.cancelScheduledValues(ac().currentTime); musicGain.gain.setTargetAtTime(level, ac().currentTime, 0.15); } catch (e) {} }
+    else if (musicEl) musicEl.volume = level;
+  }
   
   let musVol = (() => { const v = parseFloat(localStorage.getItem('ccs-oga-musvol') ?? '0.38'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.38; })();
   let sfxVol = (() => { const v = parseFloat(localStorage.getItem('ccs-oga-sfxvol') ?? '0.75'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.75; })();
@@ -10465,6 +10967,7 @@ const OGAudio = (() => {
   };
 
   const MOOD_TO_TRACK = {
+    boat_upbeat: 'noir_crime',
     noir: 'noir_main', tense: 'noir_crime', mystery: 'ch1_echo', velvet: 'ch2_velvet',
     diner: 'pixabay_rain', drive: 'safehouse_warm', night: 'noir_main', menu: 'ch3_casino',
     safehouse: 'safehouse_warm', apartment: 'ch1_echo', chapel: 'pixabay_rain', sacred: 'pixabay_rain',
@@ -10598,11 +11101,11 @@ const OGAudio = (() => {
     try {
       const a = ac();
       const src = a.createMediaElementSource(musicEl);
-      musicGain = a.createGain(); musicGain.gain.value = musVol * 0.38;
+      musicGain = a.createGain(); musicGain.gain.value = musicLevel();
       const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6200;
       const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 35;
       src.connect(hp).connect(lp).connect(musicGain).connect(a.destination);
-    } catch (e) { musicEl.volume = musVol * 0.38; }
+    } catch (e) { musicEl.volume = musicLevel(); }
     return musicEl;
   }
 
@@ -10649,7 +11152,7 @@ const OGAudio = (() => {
       if (isSame && !opts.force) return true;
       const generation = ++musicGeneration; musicStopping = false;
       const isFightTrack = trackId.includes('fight');
-      const softVol = isFightTrack ? musVol * 0.82 : musVol * 0.38;
+      const softVol = () => musicLevel(isFightTrack ? 0.82 : 0.38);
       // BUG FIX: Cancel any scheduled fade before crossfade
       if (musicGain) { try { musicGain.gain.cancelScheduledValues(ac().currentTime); } catch (e) {} }
       if (opts.crossfade !== false && musicGain) {
@@ -10662,7 +11165,7 @@ const OGAudio = (() => {
             if (generation !== musicGeneration) return;
             if (musicGain) {
               musicGain.gain.cancelScheduledValues(a.currentTime);
-              const finalVol = isDucked ? softVol * 0.32 : softVol;
+              const finalVol = isDucked ? softVol() * 0.32 : softVol();
               musicGain.gain.setTargetAtTime(finalVol, a.currentTime, 0.9);
             }
           }).catch(() => {});
@@ -10671,7 +11174,7 @@ const OGAudio = (() => {
         el.src = track.file; el.load();
         el.play().catch(() => {});
         if (musicGain) {
-          const finalVol = isDucked ? softVol * 0.32 : softVol;
+          const finalVol = isDucked ? softVol() * 0.32 : softVol();
           musicGain.gain.setTargetAtTime(finalVol, ac().currentTime, 0.35);
         }
       }
@@ -10716,9 +11219,9 @@ const OGAudio = (() => {
         if (fightGain) {
           const a = ac();
           fightGain.gain.cancelScheduledValues(a.currentTime);
-          const finalVol = isDucked ? 0.82 * musVol * 0.32 : 0.82 * musVol;
+          const finalVol = isDucked ? musicLevel(0.82) * 0.32 : musicLevel(0.82);
           fightGain.gain.setTargetAtTime(finalVol, a.currentTime, 0.25);
-        } else el.volume = isDucked ? 0.82 * musVol * 0.32 : 0.82 * musVol;
+        } else el.volume = isDucked ? musicLevel(0.82) * 0.32 : musicLevel(0.82);
         return true;
       }
       el.src = track.file; el.load();
@@ -10726,9 +11229,9 @@ const OGAudio = (() => {
         if (fightGain) {
           const a = ac();
           fightGain.gain.cancelScheduledValues(a.currentTime);
-          const finalVol = isDucked ? 0.82 * musVol * 0.32 : 0.82 * musVol;
+          const finalVol = isDucked ? musicLevel(0.82) * 0.32 : musicLevel(0.82);
           fightGain.gain.setTargetAtTime(finalVol, a.currentTime, 0.35);
-        } else el.volume = isDucked ? 0.82 * musVol * 0.32 : 0.82 * musVol;
+        } else el.volume = isDucked ? musicLevel(0.82) * 0.32 : musicLevel(0.82);
       }).catch(() => {});
       console.log(`[OGAudio] FIGHT MUSIC: ${track.title}`);
       return true;
@@ -10749,11 +11252,11 @@ const OGAudio = (() => {
         try { fightMusicEl.pause(); fightMusicEl.currentTime = 0; } catch (e) {}
         if (musicGain) {
           try {
-            const finalVol = isDucked ? musVol * 0.38 * 0.32 : musVol * 0.38;
+            const finalVol = isDucked ? musicLevel() * 0.32 : musicLevel();
             musicGain.gain.cancelScheduledValues(a.currentTime);
             musicGain.gain.setTargetAtTime(finalVol, a.currentTime, hard ? 0.2 : 0.6);
           } catch (e) {}
-        } else if (musicEl) musicEl.volume = isDucked ? musVol * 0.38 * 0.32 : musVol * 0.38;
+        } else if (musicEl) musicEl.volume = isDucked ? musicLevel() * 0.32 : musicLevel();
       }, delay);
       console.log(`[OGAudio] Fight stopped - hard=${hard}`);
     } catch (e) {}
@@ -10804,61 +11307,39 @@ const OGAudio = (() => {
   // BUG FIX: Added duck() method for TTS - was missing, caused loud music over voice
   function duck(on) {
     isDucked = !!on;
+    const factor = isDucked ? 0.32 : 1;
+    const apply = (gain, el, level) => {
+      if (gain) {
+        const a = ac();
+        gain.gain.cancelScheduledValues(a.currentTime);
+        gain.gain.setTargetAtTime(level, a.currentTime, isDucked ? 0.15 : 0.25);
+      } else if (el) el.volume = Math.max(0, Math.min(1, level));
+    };
     try {
-      const a = ac();
-      const t = a.currentTime;
-      const duckVol = 0.32;
-      if (on) {
-        if (musicGain) {
-          musicGain.gain.cancelScheduledValues(t);
-          musicGain.gain.setTargetAtTime(musicGain.gain.value * duckVol, t, 0.15);
-        }
-        if (fightGain) {
-          fightGain.gain.cancelScheduledValues(t);
-          fightGain.gain.setTargetAtTime(fightGain.gain.value * duckVol, t, 0.15);
-        }
-        if (ambientGain) {
-          ambientGain.gain.cancelScheduledValues(t);
-          ambientGain.gain.setTargetAtTime(ambientGain.gain.value * 0.5, t, 0.18);
-        }
-      } else {
-        if (musicGain && currentTrack) {
-          const isFight = currentTrack.includes('fight');
-          const target = isFight ? musVol * 0.82 : musVol * 0.38;
-          musicGain.gain.cancelScheduledValues(t);
-          musicGain.gain.setTargetAtTime(target, t, 0.25);
-        }
-        if (fightGain && fightMusicEl && !fightMusicEl.paused) {
-          fightGain.gain.cancelScheduledValues(t);
-          fightGain.gain.setTargetAtTime(musVol * 0.82, t, 0.25);
-        }
-        if (ambientGain && ambientEl && !ambientEl.paused) {
-          ambientGain.gain.cancelScheduledValues(t);
-          ambientGain.gain.setTargetAtTime(0.18 * sfxVol, t, 0.3);
-        }
-      }
-      console.log(`[OGAudio] Duck ${on ? 'ON' : 'OFF'} - fixing loud over voice bug`);
+      apply(musicGain, musicEl, musicLevel(currentTrack && currentTrack.includes('fight') ? 0.82 : 0.38) * factor);
+      apply(fightGain, fightMusicEl, musicLevel(0.82) * factor);
+      apply(ambientGain, ambientEl, 0.18 * sfxVol * (isDucked ? 0.5 : 1));
     } catch (e) {}
   }
 
   function setMusicVol(v) {
     musVol = Math.max(0, Math.min(1, v));
     localStorage.setItem('ccs-oga-musvol', String(musVol));
-    if (isDucked) return; // don't override ducked volume
+    const duckFactor = isDucked ? 0.32 : 1;
     if (musicGain) {
       try {
         const a = ac();
         musicGain.gain.cancelScheduledValues(a.currentTime);
-        musicGain.gain.setTargetAtTime(musVol * 0.38, a.currentTime, 0.25);
+        musicGain.gain.setTargetAtTime(musicLevel() * duckFactor, a.currentTime, 0.25);
       } catch (e) {}
-    } else if (musicEl) musicEl.volume = musVol * 0.38;
+    } else if (musicEl) musicEl.volume = musicLevel() * duckFactor;
     if (fightGain) {
       try {
         const a = ac();
         fightGain.gain.cancelScheduledValues(a.currentTime);
-        fightGain.gain.setTargetAtTime(musVol * 0.82, a.currentTime, 0.25);
+        fightGain.gain.setTargetAtTime(musicLevel(0.82) * duckFactor, a.currentTime, 0.25);
       } catch (e) {}
-    } else if (fightMusicEl) fightMusicEl.volume = musVol * 0.82;
+    } else if (fightMusicEl) fightMusicEl.volume = musicLevel(0.82) * duckFactor;
     if (ambientGain) {
       try {
         const a = ac();
@@ -10992,7 +11473,7 @@ const OGAudio = (() => {
 
   return {
     init, playRealSFX, playTrack, playMood, playChapter, playFight, stopFight, stopMusic, duck,
-    setMusicVol, setSFXVol, setEnabled, isEnabled, playAmbient, stopAmbient,
+    setSceneBoost, setMusicVol, setSFXVol, setEnabled, isEnabled, playAmbient, stopAmbient,
     playBeacon, startFootsteps, stopFootsteps, preloadSFX, unlockMobile, TRACKS, SFX_FILES, MOOD_TO_TRACK, CHAPTER_VIBE,
   };
 })();
@@ -12508,6 +12989,7 @@ const Music = (() => {
   let ctx = null, master = null, musicGain = null, duckG = null, lpF = null;
   let mood = null, timer = null, nextBar = 0, barIdx = 0;
   let INTEN = 1;
+  let sceneBoost = 1, sceneDucked = false;
   let volM = (() => { const v = parseFloat(localStorage.getItem('ccs-musvol') ?? '1'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; })();
   let ambV = (() => { const v = parseFloat(localStorage.getItem('ccs-ambvol') ?? '1'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; })();
   let isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -12548,6 +13030,8 @@ const Music = (() => {
                mel: [74,73,70], melP: .08, perc: 'brush', quiet: true },
     conspiracy:{ bpm: 70, pad: [[50,53,57],[49,52,56]], bass: [38,37,38,36],
                mel: [74,73,70,67], melP: .10, perc: 'brush', quiet: true, motif: [62,63,62,59] },
+    boat_upbeat: { bpm: 92, pad: [[50,57,62,69],[48,55,60,67]], bass: [26,33,26,38],
+               mel: [74,78,81,78], melP: .22, perc: 'brush', quiet: true },
     sea:     { bpm: 60, pad: [[50,57,62,69],[48,55,60,67]], bass: [26,24],
                mel: [81,79,76,74], melP: .18, perc: 'none', shimmer: true, quiet: true },
     island:  { bpm: 62, pad: [[50,57,62,69],[48,55,60,67]], bass: [26,26,24,26],
@@ -12627,7 +13111,7 @@ const Music = (() => {
       master.connect(masterHP).connect(masterLP).connect(comp).connect(limiter).connect(ctx.destination);
       musicGain = ctx.createGain(); musicGain.gain.value = 0.0001;
       lpF = ctx.createBiquadFilter(); lpF.type = 'lowpass'; lpF.frequency.value = 6200; lpF.Q.value = 0.65;
-      duckG = ctx.createGain(); duckG.gain.value = 1;
+      duckG = ctx.createGain(); duckG.gain.value = sceneBoost * (sceneDucked ? 0.32 : 1);
       const subGain = ctx.createGain(); subGain.gain.value = 0.35;
       ctx._subGain = subGain; subGain.connect(duckG);
       musicGain.connect(lpF); lpF.connect(duckG); duckG.connect(master);
@@ -13117,10 +13601,19 @@ const Music = (() => {
       }, 1050);
     } else if (!on && heartTimer) { clearInterval(heartTimer); heartTimer = null; }
   }
+  function setSceneBoost(value) {
+    sceneBoost = Number.isFinite(value) ? Math.max(1, Math.min(1.4, value)) : 1;
+    if (ctx && duckG) {
+      duckG.gain.cancelScheduledValues(ctx.currentTime);
+      duckG.gain.setTargetAtTime(sceneBoost * (sceneDucked ? 0.32 : 1), ctx.currentTime, 0.15);
+    }
+    try { if (typeof OGAudio !== 'undefined' && OGAudio.setSceneBoost) OGAudio.setSceneBoost(sceneBoost); } catch (e) {}
+  }
   function duck(on) {
+    sceneDucked = !!on;
     if (!ctx || !duckG) return;
     duckG.gain.cancelScheduledValues(ctx.currentTime);
-    duckG.gain.setTargetAtTime(on ? 0.32 : 1, ctx.currentTime, 0.15);
+    duckG.gain.setTargetAtTime(sceneBoost * (on ? 0.32 : 1), ctx.currentTime, 0.15);
   }
   function setMuffle(on) {
     if (!ctx || !lpF) return;
@@ -13143,6 +13636,7 @@ const Music = (() => {
   // BUG FIX: stop() now properly clears timer, ambience, heartbeat, no overlap
   function stop(hard = false) {
     const stopToken = ++stopGeneration;
+    setSceneBoost(1);
     console.log(`[Music] Stop called - hard=${hard} - fixing lobby music bug`);
     if (timer) { clearInterval(timer); timer = null; }
     mood = null; barIdx = 0; nextBar = 0;
@@ -13177,7 +13671,7 @@ const Music = (() => {
   function stinger(type) { try { if (typeof BlindMusic !== 'undefined') BlindMusic.playStinger(type); } catch (e) {} }
   function setEnhancedListening(on) { try { if (typeof BlindMusic !== 'undefined') BlindMusic.setEnhancedListening(on); } catch (e) {} }
 
-  return { play, duck, stop, setAmb, setHeartbeat, setTranspose, setMuffle, setIntensity, setMusicVol, setAmbVol, credits, arrive, stinger, setEnhancedListening, unlockMobile, _lastMood: null };
+  return { play, duck, stop, setSceneBoost, setAmb, setHeartbeat, setTranspose, setMuffle, setIntensity, setMusicVol, setAmbVol, credits, arrive, stinger, setEnhancedListening, unlockMobile, _lastMood: null };
 })();
 
 </script>
@@ -13603,6 +14097,7 @@ const Economy = (() => {
     flags: {},       // story switches, e.g. flags.jingleSolved
     items: [],       // inventory, e.g. "data-drive", "the-hurricane"
     scene: null,     // autosave pointer
+    boatRadio: { mood: 'sea', boosted: false },
     storyNodeIndex: 0,
     storyHistory: [], // visited scene/node positions, never recursive snapshots
     storyActions: {}, // completed story actions: replay without duplicate effects
@@ -13669,6 +14164,7 @@ const Economy = (() => {
         clean.flags = data.flags && typeof data.flags === 'object' && !Array.isArray(data.flags) ? { ...data.flags } : {};
         clean.items = Array.isArray(data.items) ? [...new Set(data.items.filter(i => typeof i === 'string'))] : [];
         clean.scene = typeof data.scene === 'string' ? data.scene : null;
+        clean.boatRadio = { mood: ['sea','boat_upbeat','midtown'].includes(data.boatRadio?.mood) ? data.boatRadio.mood : 'sea', boosted: data.boatRadio?.boosted === true };
         clean.storyNodeIndex = Number.isInteger(data.storyNodeIndex) && data.storyNodeIndex >= 0 ? data.storyNodeIndex : 0;
         clean.storyHistory = Array.isArray(data.storyHistory) ? data.storyHistory : [];
         clean.storyActions = data.storyActions && typeof data.storyActions === 'object' && !Array.isArray(data.storyActions) ? data.storyActions : {};
@@ -13685,7 +14181,7 @@ const Economy = (() => {
 /* === src/game.js === */
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.11 — optional in-story Bonnie city cruising.
+   v5.12 — optional speedboat exploration and scoped boat radio.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -13966,7 +14462,11 @@ const Game = (() => {
     const locationVibe = locationVibeFor(scene.location);
     const actionMoods = ['combat', 'fight', 'brawl', 'tense', 'pulse', 'finale', 'hero', 'conspiracy'];
     let chosenMood;
-    if (scene.music && actionMoods.includes(scene.music)) {
+    const radio = Economy.state.boatRadio || { mood: 'sea', boosted: false };
+    if (typeof Music.setSceneBoost === 'function') Music.setSceneBoost(scene.boatCruise && radio.boosted ? 1.4 : 1);
+    if (scene.boatCruise) {
+      chosenMood = ['sea','boat_upbeat','midtown'].includes(radio.mood) ? radio.mood : 'sea';
+    } else if (scene.music && actionMoods.includes(scene.music)) {
       // Keep action music (fights, chases, finales) - FIGHT MUSIC EFFECTS from OGA
       chosenMood = scene.music;
       // If fight scene, try real fight music from OGA
@@ -14130,7 +14630,13 @@ const Game = (() => {
     speaking = true;
 
     let lastSpeaker = null;
-    for (const line of node.lines || []) {
+    const lines = [...(node.lines || [])];
+    if (current.scene === 'boat_radio') {
+      const radio = Economy.state.boatRadio || { mood: 'sea', boosted: false };
+      const names = { sea: 'coastal mix', boat_upbeat: 'upbeat drive mix', midtown: 'late-night city mix' };
+      lines.push({ speaker: 'glasses', text: `Selected boat radio: ${names[radio.mood] || names.sea}, ${radio.boosted ? 'raised boat-only mix' : 'normal level'}. Master volume and speech ducking still apply.` });
+    }
+    for (const line of lines) {
       if (thisRun !== runId) return;
       if (line.condition && !Economy.test(line.condition)) continue;
       const c = charOf(line.speaker);
@@ -14271,7 +14777,7 @@ const Game = (() => {
   function go(goto) {
     if (!goto) return;
     if (goto === '@menu' || goto === '@title') return toMenu();
-    if (goto === '@city') { cancelOptions(); runId++; speaking = false; TTS.stop(); CityMode.enter(); return; }
+    if (goto === '@city') { if (Music.setSceneBoost) Music.setSceneBoost(1); cancelOptions(); runId++; speaking = false; TTS.stop(); CityMode.enter(); return; }
     const [sceneId, idx] = goto.split(':');
     const nodeIndex = idx ? Number(idx) : 0;
     if (!story.scenes[sceneId]?.nodes[nodeIndex]) { picking = false; return; }
@@ -14288,6 +14794,7 @@ const Game = (() => {
   }
 
   function toMenu() {
+    if (Music.setSceneBoost) Music.setSceneBoost(1);
     runId++;
     speaking = false;
     helpMode = false;
@@ -14360,6 +14867,15 @@ const Game = (() => {
     }
 
     if (!alreadyDone || isRetryPenalty(choice)) Economy.apply(choice.effects);
+    // Preferences are repeatable controls, not one-time story rewards.
+    if (story.scenes[current.scene].boatCruise && choice.boatRadio) {
+      const old = Economy.state.boatRadio || { mood: 'sea', boosted: false };
+      const update = choice.boatRadio;
+      Economy.state.boatRadio = {
+        mood: ['sea','boat_upbeat','midtown'].includes(update.mood) ? update.mood : old.mood,
+        boosted: typeof update.boosted === 'boolean' ? update.boosted : old.boosted === true
+      };
+    }
     if (!helpMode) { rememberAction(choice); Economy.save(); }
     // PROFESSIONAL BLIND: Stingers for events (Hades technique)
     try {
@@ -14556,6 +15072,10 @@ const Game = (() => {
 
   /* v4.0: Case journal — quest/clue recap, Hero's Call style (J key) */
   const CLUE_NAMES = {
+    boatExplored: 'the optional water-route tour', boatMarina: 'the public marina channel',
+    boatYachts: 'the yacht-berth observation', boatMayor: 'Marlow’s waterfront lifestyle account',
+    boatHelm: 'the supervised open-water helm', boatFast: 'the controlled forty-knot straight',
+    boatEasy: 'the easy cruising pace', boatRest: 'the sheltered evening pause',
     cruiseStarted: 'Bonnie’s optional city drive', cruiseChapel: 'the Chapel Ward drive-by',
     cruiseChapelLane: 'Salena’s neighborhood memory', cruiseMidtown: 'Midtown after dark',
     cruiseIndustrial: 'the Industrial Row loop', cruiseGarden: 'the Garden Parks drive-by',

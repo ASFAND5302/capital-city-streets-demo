@@ -93,8 +93,10 @@ The Chapter Two Bonnie departure and conversation now offer an optional story-me
 
 See `BONNIE_CITY_CRUISING.md` for controls, entry-point scope and verification. This is not a new driving simulator or a replacement for the 2D/3D map.
 
+## v5.12 — Speedboat exploration
+
+Nine optional crossing scenes now cover marina and yacht observations, Marlow’s attributed mayor account, supervised fast/easy driving, an evening pause and repeatable saved radio controls. The quiet landing and fog challenge are unchanged. Three music presets select distinct existing tracks; temporary boat gain respects ducking and mute, then resets outside cruising. See `BOAT_EXPLORATION.md` for scope and verification.
+
 ## Continue from here
 
-Next email item: **speedboat exploration** during the crossing, including marina/yacht observations, music choices, fast/chill options and relevant context about the mayor’s lifestyle. New boat-cruising controls are still pending.
-
-The open-world roadmap’s accessible-navigation Step 2 remains separate from this email-driven story-content work.
+The speedboat email batch is complete. Further requested content can continue from this release; the open-world roadmap’s accessible-navigation Step 2 remains separate and has not begun.

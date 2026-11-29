@@ -199,6 +199,28 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  reset();await scene('bonnie_chat');await choose('Cruise around');ok(g._current().scene==='bonnie_cruise','Bonnie conversation also offers tour');await choose('Finish cruising');
  ok(g._current().scene==='southside_arrive','tour can be skipped immediately');
  reset();await scene('ch2_drive');await choose('Let Bonnie drive');ok(g._current().scene==='southside_arrive','original direct departure still works');
+ // v5.12: optional speedboat tour and repeatable, scoped radio preferences.
+ reset();e.apply({cc:876,health:-9,heat:3});storage.set('ccs-city',JSON.stringify({x:6,y:8,marker:null}));
+ const boatWalkState=storage.get('ccs-city');let boosts=[];music.setSceneBoost=v=>boosts.push(v);
+ await scene('speedboat');await choose('Drive the waters');ok(g._current().scene==='boat_explore'&&e.state.flags.boatExplored,'crossing offers boat exploration');
+ for(const [label,flag]of [['Cruise slowly','boatMarina'],['Pass the yachts','boatYachts'],['Ask about the mayor','boatMayor']]) {
+  await choose(label);ok(e.state.flags[flag],'waterfront observation '+flag);await choose('Choose another water');
+ }
+ await choose('Take the wheel');ok(e.state.flags.boatHelm,'supervised helm logged');await choose('Go fast');ok(e.state.flags.boatFast&&!e.state.flags.fogRun,'clear-water fast run does not solve fog puzzle');
+ await choose('Return to the open-water');await choose('Stay at an easy');ok(e.state.flags.boatEasy,'easy cruise available');await choose('Choose another water');
+ await choose('Chill out');ok(e.state.flags.boatRest&&e.state.health===91,'quiet stop is not a health reward');await choose('Choose another water');
+ await choose('Change or turn up');await choose('upbeat drive mix');ok(e.state.boatRadio.mood==='boat_upbeat'&&e.state.boatRadio.boosted&&music._lastMood==='boat_upbeat'&&boosts.at(-1)===1.4,'radio changes actual mood and scoped boost');
+ await choose('late-night city mix');ok(e.state.boatRadio.mood==='midtown'&&music._lastMood==='midtown','alternate radio track selected');
+ await choose('coastal mix at normal');ok(e.state.boatRadio.mood==='sea'&&!e.state.boatRadio.boosted&&boosts.at(-1)===1,'coastal choice restores normal mix');
+ await choose('upbeat drive mix');ok(e.state.boatRadio.mood==='boat_upbeat'&&boosts.at(-1)===1.4,'completed radio action is still repeatable');
+ await choose('Lower the selected');ok(e.state.boatRadio.mood==='boat_upbeat'&&!e.state.boatRadio.boosted&&boosts.at(-1)===1,'lowering volume preserves chosen track');
+ await choose('upbeat drive mix');e.save();g.toMenu();ok(boosts.at(-1)===1,'menu resets temporary boost');
+ e.load();g.play(e.state.scene);await settle();await advance(500);ok(g._current().scene==='boat_radio'&&e.state.boatRadio.mood==='boat_upbeat'&&boosts.at(-1)===1.4,'continue restores boat radio preference');
+ await choose('Finish cruising');ok(g._current().scene==='island_arrive'&&boosts.at(-1)===1&&music._lastMood==='island','landing resets mix and resumes island mood');
+ ok(e.state.cc===876&&e.state.health===91&&e.state.heat===3,'boat tour has no numeric economy effects');
+ ok(storage.get('ccs-city')===boatWalkState,'boat tour does not move free-roam player');
+ reset();await scene('speedboat');await choose('Run the fog bank');await choose('Run starboard');ok(e.state.flags.fogRun&&g._current().scene==='island_arrive','original fog challenge still works');
+ reset();await scene('speedboat');await choose('Come in quiet');ok(g._current().scene==='island_arrive','original quiet landing preserved');
  // Cross-scene cost, damage and chance outcomes replay without charging again.
  const fixture={scenes:{a:{location:'A',nodes:[{choices:[{label:'Pay and enter',goto:'b',effects:{cc:-50,health:-5,addItem:'pass'},chance:{fail:0}}]}]},b:{location:'B',nodes:[{choices:[{label:'Stay',goto:'b'}]}]}}};
  reset();g._set(fixture);e.apply({cc:200});g._show('a');await settle();await advance(500);const pay=fixture.scenes.a.nodes[0].choices[0];

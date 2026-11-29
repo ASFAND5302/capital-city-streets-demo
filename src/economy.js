@@ -14,6 +14,7 @@ const Economy = (() => {
     flags: {},       // story switches, e.g. flags.jingleSolved
     items: [],       // inventory, e.g. "data-drive", "the-hurricane"
     scene: null,     // autosave pointer
+    boatRadio: { mood: 'sea', boosted: false },
     storyNodeIndex: 0,
     storyHistory: [], // visited scene/node positions, never recursive snapshots
     storyActions: {}, // completed story actions: replay without duplicate effects
@@ -80,6 +81,7 @@ const Economy = (() => {
         clean.flags = data.flags && typeof data.flags === 'object' && !Array.isArray(data.flags) ? { ...data.flags } : {};
         clean.items = Array.isArray(data.items) ? [...new Set(data.items.filter(i => typeof i === 'string'))] : [];
         clean.scene = typeof data.scene === 'string' ? data.scene : null;
+        clean.boatRadio = { mood: ['sea','boat_upbeat','midtown'].includes(data.boatRadio?.mood) ? data.boatRadio.mood : 'sea', boosted: data.boatRadio?.boosted === true };
         clean.storyNodeIndex = Number.isInteger(data.storyNodeIndex) && data.storyNodeIndex >= 0 ? data.storyNodeIndex : 0;
         clean.storyHistory = Array.isArray(data.storyHistory) ? data.storyHistory : [];
         clean.storyActions = data.storyActions && typeof data.storyActions === 'object' && !Array.isArray(data.storyActions) ? data.storyActions : {};

@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.11 — optional in-story Bonnie city cruising.
+   v5.12 — optional speedboat exploration and scoped boat radio.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -281,7 +281,11 @@ const Game = (() => {
     const locationVibe = locationVibeFor(scene.location);
     const actionMoods = ['combat', 'fight', 'brawl', 'tense', 'pulse', 'finale', 'hero', 'conspiracy'];
     let chosenMood;
-    if (scene.music && actionMoods.includes(scene.music)) {
+    const radio = Economy.state.boatRadio || { mood: 'sea', boosted: false };
+    if (typeof Music.setSceneBoost === 'function') Music.setSceneBoost(scene.boatCruise && radio.boosted ? 1.4 : 1);
+    if (scene.boatCruise) {
+      chosenMood = ['sea','boat_upbeat','midtown'].includes(radio.mood) ? radio.mood : 'sea';
+    } else if (scene.music && actionMoods.includes(scene.music)) {
       // Keep action music (fights, chases, finales) - FIGHT MUSIC EFFECTS from OGA
       chosenMood = scene.music;
       // If fight scene, try real fight music from OGA
@@ -445,7 +449,13 @@ const Game = (() => {
     speaking = true;
 
     let lastSpeaker = null;
-    for (const line of node.lines || []) {
+    const lines = [...(node.lines || [])];
+    if (current.scene === 'boat_radio') {
+      const radio = Economy.state.boatRadio || { mood: 'sea', boosted: false };
+      const names = { sea: 'coastal mix', boat_upbeat: 'upbeat drive mix', midtown: 'late-night city mix' };
+      lines.push({ speaker: 'glasses', text: `Selected boat radio: ${names[radio.mood] || names.sea}, ${radio.boosted ? 'raised boat-only mix' : 'normal level'}. Master volume and speech ducking still apply.` });
+    }
+    for (const line of lines) {
       if (thisRun !== runId) return;
       if (line.condition && !Economy.test(line.condition)) continue;
       const c = charOf(line.speaker);
@@ -586,7 +596,7 @@ const Game = (() => {
   function go(goto) {
     if (!goto) return;
     if (goto === '@menu' || goto === '@title') return toMenu();
-    if (goto === '@city') { cancelOptions(); runId++; speaking = false; TTS.stop(); CityMode.enter(); return; }
+    if (goto === '@city') { if (Music.setSceneBoost) Music.setSceneBoost(1); cancelOptions(); runId++; speaking = false; TTS.stop(); CityMode.enter(); return; }
     const [sceneId, idx] = goto.split(':');
     const nodeIndex = idx ? Number(idx) : 0;
     if (!story.scenes[sceneId]?.nodes[nodeIndex]) { picking = false; return; }
@@ -603,6 +613,7 @@ const Game = (() => {
   }
 
   function toMenu() {
+    if (Music.setSceneBoost) Music.setSceneBoost(1);
     runId++;
     speaking = false;
     helpMode = false;
@@ -675,6 +686,15 @@ const Game = (() => {
     }
 
     if (!alreadyDone || isRetryPenalty(choice)) Economy.apply(choice.effects);
+    // Preferences are repeatable controls, not one-time story rewards.
+    if (story.scenes[current.scene].boatCruise && choice.boatRadio) {
+      const old = Economy.state.boatRadio || { mood: 'sea', boosted: false };
+      const update = choice.boatRadio;
+      Economy.state.boatRadio = {
+        mood: ['sea','boat_upbeat','midtown'].includes(update.mood) ? update.mood : old.mood,
+        boosted: typeof update.boosted === 'boolean' ? update.boosted : old.boosted === true
+      };
+    }
     if (!helpMode) { rememberAction(choice); Economy.save(); }
     // PROFESSIONAL BLIND: Stingers for events (Hades technique)
     try {
@@ -871,6 +891,10 @@ const Game = (() => {
 
   /* v4.0: Case journal — quest/clue recap, Hero's Call style (J key) */
   const CLUE_NAMES = {
+    boatExplored: 'the optional water-route tour', boatMarina: 'the public marina channel',
+    boatYachts: 'the yacht-berth observation', boatMayor: 'Marlow’s waterfront lifestyle account',
+    boatHelm: 'the supervised open-water helm', boatFast: 'the controlled forty-knot straight',
+    boatEasy: 'the easy cruising pace', boatRest: 'the sheltered evening pause',
     cruiseStarted: 'Bonnie’s optional city drive', cruiseChapel: 'the Chapel Ward drive-by',
     cruiseChapelLane: 'Salena’s neighborhood memory', cruiseMidtown: 'Midtown after dark',
     cruiseIndustrial: 'the Industrial Row loop', cruiseGarden: 'the Garden Parks drive-by',

@@ -12,6 +12,7 @@ const Music = (() => {
   let ctx = null, master = null, musicGain = null, duckG = null, lpF = null;
   let mood = null, timer = null, nextBar = 0, barIdx = 0;
   let INTEN = 1;
+  let sceneBoost = 1, sceneDucked = false;
   let volM = (() => { const v = parseFloat(localStorage.getItem('ccs-musvol') ?? '1'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; })();
   let ambV = (() => { const v = parseFloat(localStorage.getItem('ccs-ambvol') ?? '1'); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; })();
   let isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -52,6 +53,8 @@ const Music = (() => {
                mel: [74,73,70], melP: .08, perc: 'brush', quiet: true },
     conspiracy:{ bpm: 70, pad: [[50,53,57],[49,52,56]], bass: [38,37,38,36],
                mel: [74,73,70,67], melP: .10, perc: 'brush', quiet: true, motif: [62,63,62,59] },
+    boat_upbeat: { bpm: 92, pad: [[50,57,62,69],[48,55,60,67]], bass: [26,33,26,38],
+               mel: [74,78,81,78], melP: .22, perc: 'brush', quiet: true },
     sea:     { bpm: 60, pad: [[50,57,62,69],[48,55,60,67]], bass: [26,24],
                mel: [81,79,76,74], melP: .18, perc: 'none', shimmer: true, quiet: true },
     island:  { bpm: 62, pad: [[50,57,62,69],[48,55,60,67]], bass: [26,26,24,26],
@@ -131,7 +134,7 @@ const Music = (() => {
       master.connect(masterHP).connect(masterLP).connect(comp).connect(limiter).connect(ctx.destination);
       musicGain = ctx.createGain(); musicGain.gain.value = 0.0001;
       lpF = ctx.createBiquadFilter(); lpF.type = 'lowpass'; lpF.frequency.value = 6200; lpF.Q.value = 0.65;
-      duckG = ctx.createGain(); duckG.gain.value = 1;
+      duckG = ctx.createGain(); duckG.gain.value = sceneBoost * (sceneDucked ? 0.32 : 1);
       const subGain = ctx.createGain(); subGain.gain.value = 0.35;
       ctx._subGain = subGain; subGain.connect(duckG);
       musicGain.connect(lpF); lpF.connect(duckG); duckG.connect(master);
@@ -621,10 +624,19 @@ const Music = (() => {
       }, 1050);
     } else if (!on && heartTimer) { clearInterval(heartTimer); heartTimer = null; }
   }
+  function setSceneBoost(value) {
+    sceneBoost = Number.isFinite(value) ? Math.max(1, Math.min(1.4, value)) : 1;
+    if (ctx && duckG) {
+      duckG.gain.cancelScheduledValues(ctx.currentTime);
+      duckG.gain.setTargetAtTime(sceneBoost * (sceneDucked ? 0.32 : 1), ctx.currentTime, 0.15);
+    }
+    try { if (typeof OGAudio !== 'undefined' && OGAudio.setSceneBoost) OGAudio.setSceneBoost(sceneBoost); } catch (e) {}
+  }
   function duck(on) {
+    sceneDucked = !!on;
     if (!ctx || !duckG) return;
     duckG.gain.cancelScheduledValues(ctx.currentTime);
-    duckG.gain.setTargetAtTime(on ? 0.32 : 1, ctx.currentTime, 0.15);
+    duckG.gain.setTargetAtTime(sceneBoost * (on ? 0.32 : 1), ctx.currentTime, 0.15);
   }
   function setMuffle(on) {
     if (!ctx || !lpF) return;
@@ -647,6 +659,7 @@ const Music = (() => {
   // BUG FIX: stop() now properly clears timer, ambience, heartbeat, no overlap
   function stop(hard = false) {
     const stopToken = ++stopGeneration;
+    setSceneBoost(1);
     console.log(`[Music] Stop called - hard=${hard} - fixing lobby music bug`);
     if (timer) { clearInterval(timer); timer = null; }
     mood = null; barIdx = 0; nextBar = 0;
@@ -681,5 +694,5 @@ const Music = (() => {
   function stinger(type) { try { if (typeof BlindMusic !== 'undefined') BlindMusic.playStinger(type); } catch (e) {} }
   function setEnhancedListening(on) { try { if (typeof BlindMusic !== 'undefined') BlindMusic.setEnhancedListening(on); } catch (e) {} }
 
-  return { play, duck, stop, setAmb, setHeartbeat, setTranspose, setMuffle, setIntensity, setMusicVol, setAmbVol, credits, arrive, stinger, setEnhancedListening, unlockMobile, _lastMood: null };
+  return { play, duck, stop, setSceneBoost, setAmb, setHeartbeat, setTranspose, setMuffle, setIntensity, setMusicVol, setAmbVol, credits, arrive, stinger, setEnhancedListening, unlockMobile, _lastMood: null };
 })();

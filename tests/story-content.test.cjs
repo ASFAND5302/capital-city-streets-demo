@@ -23,7 +23,8 @@ const ch4=['sam_precinct_brief','precinct_memorial','evidence_seals','safehouse_
 const ch3=['tess_workbench','bonnie_damage_check','marlow_account','pier_fee_board','island_promenade','casino_listen','dan_followup','sera_history','sera_salena','sera_island_talk'];
 const ch5=['mansion_checkin','garden_patrol_pause','gala_quartet','gala_program','service_alcove','chapel_remembrance','crew_tomorrow','sera_shared_quiet'];
 const cruise=['bonnie_cruise','cruise_chapel','cruise_chapel_lane','cruise_midtown','cruise_industrial','cruise_garden','cruise_park_pause','cruise_harbor','cruise_hills','cruise_southside','cruise_football','cruise_football_play'];
-const additions=[...ch3,...ch4,...ch5,...cruise];
+const boat=['boat_explore','boat_marina','boat_yachts','boat_mayor','boat_open_water','boat_fast','boat_easy','boat_chill','boat_radio'];
+const additions=[...ch3,...ch4,...ch5,...cruise,...boat];
 for(const id of additions){
  ok(reachable.has(id),`new scene reachable: ${id}`);ok(s[id].chapter===(cruise.includes(id)?2:ch5.includes(id)?5:ch4.includes(id)?4:3),`chapter assignment: ${id}`);
  ok(!s[id].art||fs.existsSync(path.join(root,s[id].art)),`existing art: ${id}`);
@@ -47,4 +48,11 @@ for(const id of cruise) {
  ok(node.choices.every(c=>!c.chance),'cruising introduces no random penalties: '+id);
 }
 ok(s.cruise_football.nodes[0].lines.some(l=>l.text==='High Power Sports has been the best ever in Capitol City!'),'exact requested sports line retained');
-console.log(`PASS: ${checks} content checks; ${Object.keys(s).length} scenes validated, all 39 tracked exploration/cruising additions reachable with exits.`);
+for(const id of boat) {
+ ok(s[id].boatCruise===true,'boat radio scope declared: '+id);
+ ok(s[id].nodes[0].choices.some(c=>c.goto==='island_arrive'),'direct landing available: '+id);
+ ok(s[id].nodes[0].choices.every(c=>!c.chance),'optional boat moments introduce no random damage: '+id);
+}
+ok(s.speedboat.nodes[0].choices.some(c=>c.goto==='fog_dodge'),'original fog challenge retained');
+ok(s.speedboat.nodes[0].choices.some(c=>c.goto==='island_arrive'),'original quiet crossing retained');
+console.log(`PASS: ${checks} content checks; ${Object.keys(s).length} scenes validated, all 48 tracked exploration/cruising additions reachable with exits.`);
