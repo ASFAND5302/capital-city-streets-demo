@@ -17,7 +17,7 @@
 const CityMode = (() => {
   const $ = sel => document.querySelector(sel);
   const CELL = 44;
-  const BUILD = 'v5.10';   // open-world step 1: map foundation
+  const BUILD = 'v5.14';   // open-world step 2: accessible navigation
   const VOICE = { pitch: 1.1, rate: 1.15, slot: 1 }; // Smart Glasses voice
   const BONNIE = { pitch: 1.45, rate: 1.08, slot: 10, gender: 'female', _charId: 'bonnie' }; // Bonnie voice
   // Location-specific music: now each district and POI has its own music field in city.json
@@ -86,6 +86,7 @@ const CityMode = (() => {
   let facing = { x: 0, y: 1 };   // last movement direction (grid units)
   let view3d = false;
   let spatialOn = true;
+  let lastCaptionAt = 0;
   let stepSide = -1;             // alternating footstep pan
 
   /* ---------- loading ---------- */
@@ -172,6 +173,7 @@ const CityMode = (() => {
   }
   function caption(text) {
     const cap = $('#city-caption');
+    lastCaptionAt = Date.now();
     cap.textContent = text;
     cap.classList.remove('flash'); void cap.offsetWidth; cap.classList.add('flash');
   }
@@ -351,12 +353,46 @@ const CityMode = (() => {
     }
   }
 
-  function markerStatus() {
-    const dx = marker.x - pos.x, dy = marker.y - pos.y;
-    const parts = [];
-    if (dy !== 0) parts.push(`${Math.abs(dy)} blocks ${dy < 0 ? 'north' : 'south'}`);
-    if (dx !== 0) parts.push(`${Math.abs(dx)} blocks ${dx > 0 ? 'east' : 'west'}`);
-    return parts.length ? `Marker: ${parts.join(', ')}.` : '';
+  // The shipped map is an open intersection grid, with no blocked roads.
+  // Give cardinal legs, not a diagonal instruction that cannot be followed.
+  function routeTo(tx, ty) {
+    const legs = [];
+    const dy = ty - pos.y, dx = tx - pos.x;
+    if (dy) legs.push({ dx: 0, dy: Math.sign(dy), steps: Math.abs(dy), direction: dy < 0 ? 'north' : 'south', x: pos.x, y: ty });
+    if (dx) legs.push({ dx: Math.sign(dx), dy: 0, steps: Math.abs(dx), direction: dx < 0 ? 'west' : 'east', x: tx, y: ty });
+    return legs;
+  }
+  const blocks = n => `${n} block${n === 1 ? '' : 's'}`;
+  function destinationName() {
+    const p = marker && poiAt(marker.x, marker.y);
+    return p ? p.name : 'your marker';
+  }
+  function markerStatus(full = false) {
+    if (!marker) return 'No destination selected. Press G to choose a landmark.';
+    const legs = routeTo(marker.x, marker.y), name = destinationName();
+    if (!legs.length) return `You are at ${name}. ` + (poiAt(pos.x, pos.y) ? 'Press Enter to interact.' : 'Press X to clear the marker.');
+    const first = legs[0];
+    let line = `Destination: ${name}. ${blocks(distTo(marker.x, marker.y))} away. Next: ${first.direction} for ${blocks(first.steps)}`;
+    if (full) {
+      line += ` to ${intersectionName(first.x, first.y)}`;
+      if (legs[1]) line += `, then ${legs[1].direction} for ${blocks(legs[1].steps)}`;
+    }
+    return line + '.';
+  }
+  function availableDirections() {
+    return [[0,-1,'north'],[1,0,'east'],[0,1,'south'],[-1,0,'west']]
+      .filter(([dx,dy]) => inBounds({x:pos.x+dx,y:pos.y+dy})).map(v => v[2]);
+  }
+  function nearbyDescription(p, dist) {
+    return dist === 0 ? `${p.name}, here; press Enter to interact` : `${p.name}, ${blocks(dist)} ${dirTo(p.x,p.y)}`;
+  }
+  function navigationHelp() {
+    say('City navigation help. North is Up or W; east is Right or D; south is Down or S; west is Left or A. ' +
+      'These compass directions stay the same in both map and 3D views. L describes your location and nearest landmarks. ' +
+      'P or E scans nearby landmarks; K lists this district. G opens destinations: use the printed letters or numbers, brackets or Page Up and Page Down to change page, 0 or Escape to cancel. ' +
+      'N gives the selected route, one cardinal direction at a time. Y toggles beacon reminders after you move. X clears the destination; M marks your current intersection. ' +
+      'Enter or Space interacts here. B toggles Bonnie: up to three blocks, stopping at landmarks, navigation turns, markers and district boundaries. Route distances count blocks, not key presses. ' +
+      'Backspace retraces your trail; U reads it. C switches 3D and map; O toggles spatial sound. J is the journal; I is inventory. R replays; T toggles voice; H toggles contrast. Escape returns to the menu. Question mark repeats this help.');
   }
 
   function lookAround() {
@@ -365,8 +401,12 @@ const CityMode = (() => {
     const nearest = city.pois
       .map(p => ({ p, dist: distTo(p.x, p.y) }))
       .sort((a, b) => a.dist - b.dist).slice(0, 3);
+    const here = poiAt(pos.x,pos.y);
+    if (here) line += ` ${here.name} is here. Press Enter to interact.`;
+    line += ` Roads continue ${availableDirections().join(', ')}.`;
+    if (marker) line += ' ' + markerStatus(true);
     line += ' Nearest landmarks: ' + nearest.map(({ p, dist }) =>
-      `${p.name}, ${dist} blocks ${dirTo(p.x, p.y)}`).join('. ') + '.';
+      nearbyDescription(p, dist)).join('. ') + '.';
     say(line);
   }
 
@@ -391,7 +431,7 @@ const CityMode = (() => {
       SFX.panPing(Math.max(-1, Math.min(1, dx / 6)));
     }
     say('Sonar: ' + near.map(({ p, dist }) =>
-      `${p.name}, ${dist} blocks ${dirTo(p.x, p.y)}`).join('. ') + '.');
+      nearbyDescription(p, dist)).join('. ') + '.');
   }
 
   /* Full guide to the district you're standing in. */
@@ -403,7 +443,7 @@ const CityMode = (() => {
     if (!list.length) return say(`${d.name} has no landmarks yet.`);
     SFX.play('ping');
     say(`${d.name} guide. ` + list.map(p =>
-      `${p.name}, ${distTo(p.x, p.y)} blocks ${dirTo(p.x, p.y)}`).join('. ') + '.');
+      nearbyDescription(p, distTo(p.x,p.y))).join('. ') + '.');
   }
 
   /* Go-to menu: hear a numbered landmark list, press its number. */
@@ -413,7 +453,7 @@ const CityMode = (() => {
     gotoOptions = city.pois.slice(gotoPage * 9, gotoPage * 9 + 9);
     const letters = 'ABCDEFGHI';
     say(`Go to. Page ${gotoPage + 1} of ${pages}. ` +
-      gotoOptions.map((p, i) => `${letters[i]} or ${i + 1} for ${p.name}`).join('. ') +
+      gotoOptions.map((p, i) => `${letters[i]} or ${i + 1} for ${p.name}, ${distTo(p.x,p.y) === 0 ? "here" : blocks(distTo(p.x,p.y)) + " " + dirTo(p.x,p.y)}`).join('. ') +
       '. Use right bracket or Page Down for next page, left bracket or Page Up for previous. Press 0 or Escape to cancel.');
   }
   function openGoto() {
@@ -428,7 +468,7 @@ const CityMode = (() => {
     marker = { x: p.x, y: p.y };
     saveState(); paintHUD(); City3D.setMarker(marker);
     SFX.play('success');
-    say(`Marker set on ${p.name} — ${distTo(p.x, p.y)} blocks ${dirTo(p.x, p.y)}. I will call out the way as you move.`);
+    say(`Marker set on ${p.name}. ${markerStatus(true)} Press N to repeat the route; Y for beacon reminders.`);
   }
 
   /* Where have you been — the last five intersections. */
@@ -485,7 +525,8 @@ const CityMode = (() => {
       if (!inBounds(next)) break;
       nx = next.x; ny = next.y;
       const nextDistrict = districtAt(nx, ny);
-      if (poiAt(nx, ny) || (marker && marker.x === nx && marker.y === ny) ||
+      const routeTurn = marker && ((dx !== 0 && nx === marker.x) || (dy !== 0 && ny === marker.y));
+      if (poiAt(nx, ny) || routeTurn || (marker && marker.x === nx && marker.y === ny) ||
           nextDistrict?.id !== originDistrict?.id) break;
     }
     if (nx === pos.x && ny === pos.y) {
@@ -497,7 +538,8 @@ const CityMode = (() => {
           SFX.play('fail');
         }
       } catch (e) { SFX.play('fail'); }
-      say('Edge of the mapped city. The rest waits for a future chapter.');
+      const attempted = dx < 0 ? 'west' : dx > 0 ? 'east' : dy < 0 ? 'north' : 'south';
+      say(`Cannot go ${attempted}: edge of the mapped city. You remain at ${intersectionName(pos.x,pos.y)}. Roads continue ${availableDirections().join(', ')}.`);
       return;
     }
     const dirWord = { '0,-1': 'Heading north', '0,1': 'Heading south', '-1,0': 'Heading west', '1,0': 'Heading east' }[`${dx},${dy}`] || 'Moving';
@@ -665,9 +707,8 @@ const CityMode = (() => {
     say(`Marker set at ${intersectionName(pos.x, pos.y)}. Press N anytime to hear the way.`);
   }
   function navigate() {
-    if (!marker) { say('No marker set. Press M to mark where you stand.'); return; }
-    const st = markerStatus();
-    say(st ? `${st} I will call it out as we move.` : 'You are standing on your marker.');
+    if (!marker) { say('No destination selected. Press G to choose a landmark, or M to mark where you stand.'); return; }
+    say(markerStatus(true) + (riding ? ' Bonnie may stop early at landmarks, navigation turns and district boundaries; distances are blocks, not key presses.' : ' Arrow keys move one block on foot.'));
   }
   function clearMarker() {
     if (!marker) { say('No marker to clear.'); return; }
@@ -680,7 +721,7 @@ const CityMode = (() => {
     if (riding) {
       SFX.startEngine();
       SFX.play('success');
-      say('Bonnie rolls up. Riding up to three blocks, stopping at landmarks, markers and district boundaries. Press B to stop.', BONNIE);
+      say('Bonnie rolls up. Riding up to three blocks, stopping at landmarks, navigation turns, markers and district boundaries. Press B to stop.', BONNIE);
     } else {
       SFX.stopEngine();
       say('You step out of Bonnie. On foot again.', BONNIE);
@@ -719,12 +760,19 @@ const CityMode = (() => {
   /* v4.0: Hero's Call style walking beacon (Y key) */
   let beaconTimer = null;
   function toggleBeacon() {
-    if (beaconTimer) { clearInterval(beaconTimer); beaconTimer = null; say('Beacon off.'); return; }
+    if (beaconTimer) { stopBeacon(); say('Beacon off.'); return; }
     if (!marker) { say('No marker set. Press G for go-to, then pick a landmark, then Y for the beacon.'); return; }
-    say(`Beacon on. I will call the way every few steps. Target ${dirTo(marker.x, marker.y)}, ${distTo(marker.x, marker.y)} blocks.`);
+    if (!distTo(marker.x,marker.y)) { say(markerStatus(true)); return; }
+    const key = () => `${pos.x},${pos.y}:${marker?.x},${marker?.y}`;
+    let lastReminder = key();
+    say(`Beacon on. ${markerStatus(true)} I will remind you after movement and a quiet pause. Press Y to turn it off.`);
     beaconTimer = setInterval(() => {
-      if (!active || !marker) { clearInterval(beaconTimer); beaconTimer = null; return; }
-      say(`Beacon: target ${dirTo(marker.x, marker.y)}, ${distTo(marker.x, marker.y)} blocks.`);
+      if (!active || !marker) { stopBeacon(); return; }
+      // Never replace a picker, repeat while stationary, or interrupt recent cues.
+      if (gotoActive || key() === lastReminder || Date.now() - lastCaptionAt < 10000 ||
+          (typeof TTS.isBusy === 'function' && TTS.isBusy())) return;
+      lastReminder = key();
+      say(`Beacon. ${markerStatus(true)}`);
     }, 7000);
   }
   function stopBeacon() { if (beaconTimer) { clearInterval(beaconTimer); beaconTimer = null; } }
@@ -854,8 +902,8 @@ const CityMode = (() => {
     say(`Free roam. You are at ${intersectionName(pos.x, pos.y)}, ${lastDistrict ? lastDistrict.name : 'Capitol City'}. ` +
       (view3d ? 'You are in the 3D street view — press C for the overhead map. ' : '') +
       'Listen: every landmark makes its own sound around you — church bells, club bass, a bouncing ball. Wear headphones for true direction. ' +
-      'Arrow keys move. P is sonar, G is go-to with letters, K district guide, L look around, B Bonnie. ' +
-      'Bonnie rides up to three blocks, stopping at landmarks, your marker and district boundaries. ' +
+      'Press question mark for full navigation help. N gives cardinal route steps. Arrow keys move. P is sonar, G is go-to with letters, K district guide, L look around, B Bonnie. ' +
+      'Bonnie rides up to three blocks, stopping at landmarks, navigation turns, your marker and district boundaries. ' +
       'J is your case journal, Y a walking beacon to your marker, Backspace steps back along your trail, Escape for the menu.');
   }
 
@@ -940,7 +988,7 @@ const CityMode = (() => {
     if (e.repeat && !isMoveKey) return;
     const handled = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D',
                      'Enter',' ','l','L','m','M','n','N','x','X','b','B','p','P','g','G','k','K','u','U',
-                     'c','C','o','O','i','I','r','R','t','T','h','H','j','J','y','Y','e','E','Backspace','Escape'];
+                     'c','C','o','O','i','I','r','R','t','T','h','H','j','J','y','Y','e','E','?','Backspace','Escape'];
     if (!handled.includes(K)) return;
     e.preventDefault();
 
@@ -950,6 +998,7 @@ const CityMode = (() => {
       case 'ArrowLeft': case 'a': case 'A': move(-1, 0); break;
       case 'ArrowRight': case 'd': case 'D': move(1, 0); break;
       case 'Enter': case ' ': interact(); break;
+      case '?': navigationHelp(); break;
       case 'l': case 'L': lookAround(); break;
       case 'p': case 'P': echoPing(); break;
       case 'g': case 'G': openGoto(); break;

@@ -394,6 +394,7 @@ const TTS = (() => {
     speak, interrupt, sayNav, stop, replay, hardStop,
     setEnabled(v) { enabled = v; localStorage.setItem('ccs-tts', v ? '1' : '0'); if (!v) stop(); window.dispatchEvent(new CustomEvent('tts-toggle', { detail: v })); },
     isEnabled: () => enabled,
+    isBusy: () => !!(pendingResolve || navPending || isSpeakingReal || window.speechSynthesis?.speaking),
     setRateMultiplier(m) { rateMul = Math.min(1.6, Math.max(0.6, m)); localStorage.setItem('ccs-rate', String(rateMul)); },
     getRateMultiplier: () => rateMul,
     isMobile: () => isMobile,

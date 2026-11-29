@@ -20,6 +20,7 @@ async function advance(ms){now+=ms;for(const[k,t]of [...timers])if(t.at<=now){ti
  ok(timers.size>0,'late old cancellation does not clear new watchdog');replacement.onend?.();await advance(0);ok(second,'replacement line completes');
  done=false;context.tts.speak('No browser callback',{_skipReal:true}).then(()=>done=true);await advance(100);await advance(41000);ok(done,'watchdog still releases stalled speech');
  done=false;context.tts.speak('Toggle narration off',{_skipReal:true}).then(()=>done=true);context.tts.setEnabled(false);await advance(0);ok(done,'voice-off releases pending line');
+ context.tts.setEnabled(true);context.tts.speak('Busy status check',{_skipReal:true});ok(context.tts.isBusy(),'queued narration reports busy');await advance(100);ok(context.tts.isBusy(),'active narration reports busy');context.tts.hardStop();ok(!context.tts.isBusy(),'cancelled narration releases busy status');
  // Load actual music + premium modules to test their stop relationship.
  const c=vm.createContext({console:{log:noop,warn:noop,error:noop},localStorage:{getItem:()=>null,setItem:noop},
  navigator:{userAgent:''},window:{},document:{addEventListener:noop},setTimeout:noop,clearTimeout:noop,setInterval:noop,clearInterval:noop});

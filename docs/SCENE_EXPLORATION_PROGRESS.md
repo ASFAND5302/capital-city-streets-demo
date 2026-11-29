@@ -1,6 +1,6 @@
 # Scene exploration progress
 
-Scene-exploration baseline: **v5.9**, 38 added scenes across all five chapters. Latest content release: **v5.11**, adding 12 in-story Bonnie cruising scenes for **157 total scenes**. Regression fixes from v5.10 remain included. This is not a claim that every original scene was rewritten.
+Scene-exploration baseline: **v5.9**, 38 added scenes across all five chapters. Latest content release: **v5.12**, following the Bonnie tour with nine boat scenes for **166 total scenes**. Regression fixes from v5.10 remain included. This is not a claim that every original scene was rewritten.
 
 # v5.6 — Batch 1
 
@@ -99,4 +99,4 @@ Nine optional crossing scenes now cover marina and yacht observations, Marlow’
 
 ## Continue from here
 
-The speedboat email batch is complete. Further requested content can continue from this release; the open-world roadmap’s accessible-navigation Step 2 remains separate and has not begun.
+The speedboat email batch is complete. Further requested content can continue from this release; the open-world roadmap is tracked separately in `OPEN_WORLD_STEP_1.md` and `OPEN_WORLD_STEP_2.md`. Step 2 navigation implementation and automated verification are complete in v5.14; hands-on blind-player validation is still outstanding. The next open-world checkpoint is Step 3: location interactions.

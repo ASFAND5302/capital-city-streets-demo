@@ -85,6 +85,25 @@ async def main():
    state=await p.evaluate('JSON.parse(localStorage.getItem("ccs-city"))');poi=await p.evaluate('(i)=>fetch("data/city.json").then(r=>r.json()).then(d=>d.pois[i])',index)
    check(state['marker']['x']==poi['x'] and state['marker']['y']==poi['y'],'city destination '+str(index+1))
   await p.keyboard.press('g');pos=await p.evaluate('localStorage.getItem("ccs-city")');await p.keyboard.press('ArrowUp');check(await p.evaluate('localStorage.getItem("ccs-city")')==pos,'picker blocks movement');await p.keyboard.press('Escape');check(await p.evaluate('CityMode.isActive()'),'picker Escape stays in city')
+  # Step 2: follow the rendered cardinal cues, including Bonnie's route turns.
+  await p.evaluate('CityMode.exit();localStorage.setItem("ccs-city",JSON.stringify({x:0,y:0,riding:true}));CityMode.enter()');await p.wait_for_function('CityMode.isActive()')
+  await p.keyboard.press('?');check('North is Up' in await p.locator('#city-caption').inner_text(),'city keyboard help available')
+  await p.keyboard.press('ArrowUp');check('Cannot go north' in await p.locator('#city-caption').inner_text(),'collision announces blocked compass direction')
+  await p.keyboard.press('l');check('Roads continue' in await p.locator('#city-caption').inner_text(),'look describes available roads')
+  await p.keyboard.press('g');await p.keyboard.press('1');await p.keyboard.press('y')
+  check('Beacon on' in await p.locator('#city-caption').inner_text(),'walking beacon toggles on for selected destination')
+  target=await p.evaluate('fetch("data/city.json").then(r=>r.json()).then(d=>d.pois[0])')
+  import re
+  for step in range(40):
+   state=await p.evaluate('JSON.parse(localStorage.getItem("ccs-city"))')
+   if state['x']==target['x'] and state['y']==target['y']:break
+   before=abs(state['x']-target['x'])+abs(state['y']-target['y'])
+   await p.keyboard.press('n');cue=await p.locator('#city-caption').inner_text();match=re.search(r'Next: (north|south|east|west) for (\d+) block',cue)
+   check(bool(match),'route cue supplies a usable cardinal leg')
+   await p.keyboard.press({'north':'ArrowUp','south':'ArrowDown','east':'ArrowRight','west':'ArrowLeft'}[match.group(1)])
+   state=await p.evaluate('JSON.parse(localStorage.getItem("ccs-city"))');check(abs(state['x']-target['x'])+abs(state['y']-target['y'])<before,'following caption route makes progress while riding')
+  check(state['x']==target['x'] and state['y']==target['y'] and state['marker'] is None,'guided ride arrives and clears marker')
+  await p.keyboard.press('l');check('press Enter' in await p.locator('#city-caption').inner_text(),'arrival look exposes interaction')
   await p.evaluate('CityMode.exit()');await p.wait_for_timeout(300)
   check(not errors,'uncaught browser errors: '+str(errors))
   # Ignore optional upstream media downloads only if reported separately; do not hide failures.
