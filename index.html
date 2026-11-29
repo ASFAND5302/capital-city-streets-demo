@@ -411,13 +411,18 @@
         <h2 id="city-interaction-title"></h2>
         <p id="city-interaction-description"></p>
         <p id="city-interaction-availability"></p>
-        <div class="city-interaction-buttons">
+        <div class="city-interaction-buttons" id="city-location-actions">
           <button id="city-action-inspect" type="button">1. Inspect and read the service notice</button>
           <button id="city-action-use" type="button">2. Location action</button>
+          <button id="city-action-talk" type="button" hidden>3. Talk</button>
           <button id="city-action-leave" type="button">0. Leave — back to the streets</button>
         </div>
+        <div id="city-conversation" hidden>
+          <div id="city-conversation-topics" class="city-interaction-buttons"></div>
+          <button id="city-conversation-back" type="button">0. Back to location menu</button>
+        </div>
         <p id="city-interaction-result" role="status" aria-live="polite"></p>
-        <p>Up/Down or Tab: choose · Enter: confirm · 1: inspect · 2: action · 0/Escape: leave</p>
+        <p id="city-interaction-help">Up/Down or Tab: choose · Enter: confirm · 1: inspect · 2: action · 3: talk where available · 0/Escape: back/leave</p>
       </section>
     </main>
     <p class="city-keys">

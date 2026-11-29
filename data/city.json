@@ -207,7 +207,60 @@
         "label": "Listen outside the apartment"
       },
       "music": "apartment",
-      "serviceNote": "The apartment investigation is played in Story mode from the main menu. Free roam does not unlock the jingle puzzle."
+      "serviceNote": "The apartment investigation is played in Story mode from the main menu. Free roam does not unlock the jingle puzzle.",
+      "npc": {
+        "id": "chapel_neighbor",
+        "name": "The upstairs neighbor",
+        "voice": {
+          "pitch": 1.1,
+          "rate": 1.16,
+          "slot": 1,
+          "gender": "female",
+          "_charId": "glasses"
+        },
+        "greeting": "A window opens on its chain. The upstairs neighbor says, \"I can spare a few words from here. Please leave the entrance clear.\"",
+        "repeatGreeting": "The chain catches again. The neighbor says, \"Back on the pavement, Stoneface? A short conversation, then I need to close this window.\"",
+        "topics": [
+          {
+            "id": "street",
+            "label": "Ask about life on this street",
+            "text": "The neighbor says, \"People still carry shopping up these stairs. Tape on a door does not stop the rest of the building needing supper. Walk softly when you pass.\"",
+            "repeatText": "The neighbor says, \"Same stairs, same shopping. Remember the people who still live here.\""
+          },
+          {
+            "id": "salena",
+            "label": "Ask what she remembers of Salena",
+            "text": "The neighbor says, \"She noticed who needed a hand with the stairs. That is the part I can tell you without turning her life into a case file.\"",
+            "repeatText": "The neighbor says, \"Remember the ordinary kindness, too.\"",
+            "variants": [
+              {
+                "id": "music_box",
+                "condition": {
+                  "item": "music-box"
+                },
+                "text": "You mention the music box already in your inventory. The neighbor says, \"Keep something of her that is not evidence. You do not have to play it for me.\"",
+                "repeatText": "The neighbor says, \"Keep her music safe. We have said enough about it for tonight.\""
+              }
+            ]
+          },
+          {
+            "id": "case",
+            "label": "Ask how much to discuss at the window",
+            "text": "The neighbor says, \"Not names, not theories, and not through an open window. The investigation belongs in your case, not in every neighbor's hearing.\"",
+            "repeatText": "The neighbor says, \"A quiet window is not an interview room.\"",
+            "variants": [
+              {
+                "id": "drive",
+                "condition": {
+                  "item": "data-drive"
+                },
+                "text": "You keep the recovered drive out of sight. The neighbor says, \"Then take what you already found somewhere safe. I cannot verify what is on it, and neither should a rumor on these stairs.\"",
+                "repeatText": "The neighbor says, \"Keep the drive and its contents out of street conversation.\""
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "st_verity_church",
@@ -237,7 +290,60 @@
         "intervalSec": 240
       },
       "music": "sacred",
-      "serviceNote": "Free rest is available here. The fighting loan belongs to Story mode, not this city stop."
+      "serviceNote": "Free rest is available here. The fighting loan belongs to Story mode, not this city stop.",
+      "npc": {
+        "id": "malachai",
+        "name": "Priest Malachai",
+        "voice": {
+          "pitch": 0.7,
+          "rate": 0.9,
+          "slot": 5,
+          "gender": "male",
+          "_charId": "priest"
+        },
+        "greeting": "Malachai sets a candle upright. \"We can talk here, son. Asking a question does not put you in my debt.\"",
+        "repeatGreeting": "Malachai recognizes your return to the church. \"The bench is still there. What is on your mind this time?\"",
+        "topics": [
+          {
+            "id": "rest",
+            "label": "Ask about a place to rest",
+            "text": "\"The candles do not charge,\" Malachai says. \"Go back to the location menu and choose the free rest when you need it. Talking alone will not heal you.\"",
+            "repeatText": "\"Free rest is in the location menu,\" Malachai says. \"Take the seat when you need it; there is no fee.\""
+          },
+          {
+            "id": "loan",
+            "label": "Ask about the fighting loan",
+            "text": "Malachai says, \"That conversation belongs to your case in Story mode. I am not advancing fighting money from this free-roam visit.\"",
+            "repeatText": "Malachai says, \"No loan is issued by this conversation. Follow that part of the case in Story mode.\"",
+            "variants": [
+              {
+                "id": "received",
+                "condition": {
+                  "flag": "priestLoan"
+                },
+                "text": "Malachai says, \"Your case records the fighting loan already. Coming back to talk is not a second advance. Spend what you have carefully.\"",
+                "repeatText": "Malachai says, \"One fighting loan is already on the record. There is no second payment here.\""
+              }
+            ]
+          },
+          {
+            "id": "evidence",
+            "label": "Ask how to weigh a lead",
+            "text": "Malachai says, \"A suspicion is a reason to look, not a verdict. Keep the source with the claim and admit what you cannot yet prove.\"",
+            "repeatText": "Malachai says, \"Keep a lead distinct from proof.\"",
+            "variants": [
+              {
+                "id": "ledger",
+                "condition": {
+                  "flag": "ledger"
+                },
+                "text": "Malachai says, \"You have recovered the ledger in your case. Read what it actually records; do not make every earlier rumor into a proven charge.\"",
+                "repeatText": "Malachai says, \"The recovered ledger deserves careful reading, not a larger story than its entries support.\""
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "pawnshop_ledger",
@@ -617,7 +723,50 @@
           }
         ]
       },
-      "serviceNote": "Search explicitly to collect this one-time cache. Reopening or inspecting does not collect it; revisiting does not pay again."
+      "serviceNote": "Search explicitly to collect this one-time cache. Reopening or inspecting does not collect it; revisiting does not pay again.",
+      "npc": {
+        "id": "crypt_caretaker",
+        "name": "The crypt caretaker",
+        "voice": {
+          "pitch": 1.1,
+          "rate": 1.16,
+          "slot": 1,
+          "gender": "female",
+          "_charId": "glasses"
+        },
+        "greeting": "A caretaker pauses with an unlit taper. \"Keep to the clear stone, please. I can answer a question without you disturbing the candles.\"",
+        "repeatGreeting": "The caretaker lowers the taper. \"You know where to stand now. What would you like to ask?\"",
+        "topics": [
+          {
+            "id": "quiet",
+            "label": "Ask about the quiet work",
+            "text": "The caretaker says, \"Someone trims the wicks after everyone has finished making speeches. Quiet places still take work.\"",
+            "repeatText": "The caretaker says, \"The wicks still need trimming. That is most of the work.\""
+          },
+          {
+            "id": "drop",
+            "label": "Ask about searching the crypt",
+            "text": "The caretaker says, \"Looking around and opening a cache are different things. If you choose to search, use the labeled action in the location menu. This conversation does not collect anything.\"",
+            "repeatText": "The caretaker says, \"A conversation is not a cache search. The location action makes that choice explicit.\"",
+            "variants": [
+              {
+                "id": "searched",
+                "condition": {
+                  "flag": "cache_chapel_crypt"
+                },
+                "text": "The caretaker says, \"That spot has already been searched on your city record. I have not put a second envelope there. Please leave the candles where they are.\"",
+                "repeatText": "The caretaker says, \"Still no second envelope. The candles stay where they are.\""
+              }
+            ]
+          },
+          {
+            "id": "leave",
+            "label": "Ask about leaving safely",
+            "text": "The caretaker says, \"Back to the location menu first, then leave to the street. Your glasses can give you directions once you are outside the menu.\"",
+            "repeatText": "The caretaker says, \"Back, then leave. The streets are still where you left them.\""
+          }
+        ]
+      }
     },
     {
       "id": "pier_locker",

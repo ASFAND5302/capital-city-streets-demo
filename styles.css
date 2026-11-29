@@ -673,3 +673,7 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
 .city-interaction button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
 .city-interaction button[aria-disabled="true"] { border-style: dashed; }
 body.high-contrast .city-interaction { color: #fff; background: #000; border-color: #fff; }
+
+/* NPC controls use the same city dialog; hidden controls never enter the tab order. */
+.city-interaction [hidden] { display: none !important; }
+#city-conversation-back { width: 100%; margin-top: 12px; }

@@ -17,7 +17,7 @@
 const CityMode = (() => {
   const $ = sel => document.querySelector(sel);
   const CELL = 44;
-  const BUILD = 'v5.16';   // open-world step 4: world state and saving
+  const BUILD = 'v5.17';   // open-world step 5: reusable district conversations
   const VOICE = { pitch: 1.1, rate: 1.15, slot: 1 }; // Smart Glasses voice
   const BONNIE = { pitch: 1.45, rate: 1.08, slot: 10, gender: 'female', _charId: 'bonnie' }; // Bonnie voice
   // Location-specific music: now each district and POI has its own music field in city.json
@@ -77,6 +77,7 @@ const CityMode = (() => {
   let gotoPage = 0;
   let locationMenu = null;
   let visited = new Set(), starterGranted = false;
+  let conversations = Object.create(null);
   let restoreNotice = '', saveHealthy = true;
   let pos = { x: 0, y: 0 };
   let riding = false;
@@ -131,10 +132,30 @@ const CityMode = (() => {
     }
     if (!Array.isArray(data.pois)) fail('landmarks');
     ids.clear();
+    const npcIds = new Set();
+    const validId = id => typeof id === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(id) && !['constructor','prototype'].includes(id);
     const occupied = new Set();
     for (const p of data.pois) {
       if (!point(p) || !p.id || !p.name || ids.has(p.id) || occupied.has(p.x + ',' + p.y)) fail('landmark placement or identity');
       ids.add(p.id); occupied.add(p.x + ',' + p.y);
+      if (p.npc) {
+        const npc = p.npc;
+        if (!validId(npc.id) || npcIds.has(npc.id) || !npc.name || typeof npc.greeting !== 'string' ||
+            typeof npc.repeatGreeting !== 'string' || !Array.isArray(npc.topics) || !npc.topics.length || npc.topics.length > 8) fail('NPC identity or topics');
+        npcIds.add(npc.id);
+        const topicIds = new Set();
+        for (const t of npc.topics) {
+          if (!validId(t.id) || topicIds.has(t.id) || typeof t.label !== 'string' || typeof t.text !== 'string' || typeof t.repeatText !== 'string') fail('NPC topic');
+          if (t.condition != null && (typeof t.condition !== 'object' || Array.isArray(t.condition))) fail('NPC topic condition');
+          topicIds.add(t.id);
+          const branches = new Set();
+          if (t.variants != null && !Array.isArray(t.variants)) fail('NPC variants');
+          for (const v of t.variants || []) {
+            if (!validId(v.id) || v.id === 'default' || branches.has(v.id) || !v.condition || typeof v.condition !== 'object' || Array.isArray(v.condition) || typeof v.text !== 'string' || typeof v.repeatText !== 'string') fail('NPC response branch');
+            branches.add(v.id);
+          }
+        }
+      }
     }
     return data;
   }
@@ -395,7 +416,7 @@ const CityMode = (() => {
       'These compass directions stay the same in both map and 3D views. L describes your location and nearest landmarks. ' +
       'P or E scans nearby landmarks; K lists this district. G opens destinations: use the printed letters or numbers, brackets or Page Up and Page Down to change page, 0 or Escape to cancel. ' +
       'N gives the selected route, one cardinal direction at a time. Y toggles beacon reminders after you move. X clears the destination; M marks your current intersection. ' +
-      'Enter or Space opens a location menu without spending money. There, 1 inspects, 2 performs the labeled action, and 0 or Escape leaves. B toggles Bonnie: up to three blocks, stopping at landmarks, navigation turns, markers and district boundaries. Route distances count blocks, not key presses. ' +
+      'Enter or Space opens a location menu without spending money. There, 1 inspects, 2 performs the labeled action, 3 talks where an NPC is present, and 0 or Escape leaves. Inside a conversation, 0 or Escape returns to the location menu. B toggles Bonnie: up to three blocks, stopping at landmarks, navigation turns, markers and district boundaries. Route distances count blocks, not key presses. ' +
       'Backspace retraces your trail; U reads it. C switches 3D and map; O toggles spatial sound. J is the journal; I is inventory. R replays; T toggles voice; H toggles contrast. Escape returns to the menu. Question mark repeats this help.');
   }
 
@@ -644,10 +665,105 @@ const CityMode = (() => {
     }
     return result;
   }
+  function locationOptions() {
+    const options = [{id:'#city-action-inspect',action:0},{id:'#city-action-use',action:1}];
+    if (poiAt(pos.x,pos.y)?.npc) options.push({id:'#city-action-talk',action:3});
+    options.push({id:'#city-action-leave',action:2});
+    return options;
+  }
+  function conversationRecord(npc) {
+    if (!Object.hasOwn(conversations,npc.id)) conversations[npc.id] = {met:false,heard:[]};
+    return conversations[npc.id];
+  }
+  function topicResponse(topic) {
+    const branch = (topic.variants || []).find(v => Economy.test(v.condition));
+    return {key:topic.id + ':' + (branch ? branch.id : 'default'),text:branch ? branch.text : topic.text,
+      repeatText:branch ? branch.repeatText : topic.repeatText};
+  }
+  function conversationSpeech(text) {
+    const npc = poiAt(pos.x,pos.y)?.npc;
+    say(text + (!saveHealthy ? ' Saving unavailable: conversation memory is session-only.' : '') +
+      ' Choose a numbered topic, or 0 or Escape to return to the location menu.', npc?.voice || VOICE);
+  }
+  function renderConversation() {
+    const npc = poiAt(pos.x,pos.y)?.npc;
+    if (!npc || !locationMenu?.conversation) return;
+    $('#city-interaction-title').textContent = npc.name;
+    $('#city-interaction-description').textContent = locationMenu.greeting;
+    $('#city-interaction-help').textContent = `Up/Down or Tab: choose a topic · Enter: confirm · 1–${npc.topics.length}: topic · 0/Escape: back to location menu`;
+    $('#city-interaction-availability').textContent = 'Conversation only: no reward, purchase, healing or story-clue unlock. 0 or Escape returns to the location menu.';
+    const box = $('#city-conversation-topics'); box.innerHTML = '';
+    const record = conversationRecord(npc);
+    npc.topics.forEach((topic,index) => {
+      const button = document.createElement('button'); button.type = 'button';
+      const available = !topic.condition || Economy.test(topic.condition);
+      const heard = record.heard.includes(topicResponse(topic).key);
+      button.textContent = `${index+1}. ${topic.label}${heard ? ' — heard before' : ''}`;
+      button.setAttribute('aria-disabled',available ? 'false' : 'true');
+      button.onclick = () => chooseTopic(index);
+      button.onfocus = () => { if (locationMenu) locationMenu.topicIndex = index; };
+      box.appendChild(button);
+    });
+    $('#city-conversation-back').onclick = backFromConversation;
+    $('#city-conversation-back').onfocus = () => { if (locationMenu) locationMenu.topicIndex = npc.topics.length; };
+  }
+  function focusConversation(index,announce = true) {
+    const npc = poiAt(pos.x,pos.y)?.npc;
+    if (!npc || !locationMenu?.conversation) return;
+    index = (index + npc.topics.length + 1) % (npc.topics.length + 1);
+    locationMenu.topicIndex = index;
+    const button = index === npc.topics.length ? $('#city-conversation-back') : $('#city-conversation-topics').children[index];
+    button.focus();
+    if (announce) {
+      const t = npc.topics[index];
+      say(button.textContent + (t?.condition && !Economy.test(t.condition) ? '. Unavailable: ' + (t.unavailable || 'This topic is not available with your current case progress.') : ''));
+    }
+  }
+  function openConversation() {
+    const npc = poiAt(pos.x,pos.y)?.npc;
+    if (!npc || !locationMenu) return;
+    const record = conversationRecord(npc);
+    locationMenu.greeting = record.met ? npc.repeatGreeting : npc.greeting;
+    record.met = true; saveState();
+    locationMenu.conversation = true; locationMenu.topicIndex = 0;
+    $('#city-location-actions').hidden = true; $('#city-conversation').hidden = false;
+    $('#city-interaction-result').textContent = locationMenu.greeting;
+    renderConversation(); focusConversation(0,false);
+    conversationSpeech(locationMenu.greeting + ' Topics: ' + npc.topics.map((t,i)=>`${i+1}, ${t.label}`).join('. ') + '.');
+  }
+  function chooseTopic(index) {
+    const npc = poiAt(pos.x,pos.y)?.npc;
+    if (!npc || !locationMenu?.conversation) return;
+    if (index === npc.topics.length) { backFromConversation(); return; }
+    const topic = npc.topics[index];
+    if (!topic) return;
+    if (topic.condition && !Economy.test(topic.condition)) {
+      const text = topic.unavailable || 'This topic is not available with your current case progress.';
+      focusConversation(index,false);
+      $('#city-interaction-result').textContent = text; conversationSpeech(text); return;
+    }
+    const record = conversationRecord(npc), response = topicResponse(topic);
+    const text = record.heard.includes(response.key) ? response.repeatText : response.text;
+    if (!record.heard.includes(response.key)) record.heard.push(response.key);
+    saveState(); renderConversation(); focusConversation(index,false);
+    $('#city-interaction-result').textContent = text; conversationSpeech(text);
+  }
+  function backFromConversation() {
+    if (!locationMenu) return;
+    locationMenu.conversation = false;
+    $('#city-conversation').hidden = true; $('#city-location-actions').hidden = false;
+    $('#city-interaction-result').textContent = '';
+    renderLocation(); focusLocation(2,false);
+    say('Back to the location menu. 1 inspects, 2 performs the service action, 3 talks, 0 or Escape leaves to the street.');
+  }
   function renderLocation() {
     if (!locationMenu) return;
     const poi = poiAt(pos.x,pos.y);
     if (!poi || poi.id !== locationMenu.id) { closeLocation(); return; }
+    if (locationMenu.conversation) { renderConversation(); return; }
+    $('#city-interaction-help').textContent = 'Up/Down or Tab: choose · Enter: confirm · 1: inspect · 2: action · ' + (poi.npc ? '3: talk · ' : '') + '0/Escape: leave to streets';
+    $('#city-action-talk').hidden = !poi.npc;
+    $('#city-action-talk').textContent = poi.npc ? '3. Talk with ' + poi.npc.name : '';
     const action = locationAction(poi);
     $('#city-interaction-title').textContent = poi.name;
     $('#city-interaction-description').textContent = (visited.has(poi.id) ? 'Visited landmark. ' : '') + poi.describe + (poi.serviceNote ? ' ' + poi.serviceNote : '');
@@ -658,9 +774,9 @@ const CityMode = (() => {
   }
   function focusLocation(index, announce = true) {
     if (!locationMenu) return;
-    locationMenu.index = (index + 3) % 3;
-    const ids = ['#city-action-inspect','#city-action-use','#city-action-leave'];
-    const button = $(ids[locationMenu.index]);
+    const options = locationOptions();
+    locationMenu.index = (index + options.length) % options.length;
+    const button = $(options[locationMenu.index].id);
     button.focus();
     if (announce) {
       const poi = poiAt(pos.x,pos.y), action = locationAction(poi);
@@ -679,12 +795,13 @@ const CityMode = (() => {
   function locationFeedback(text) {
     renderLocation();
     $('#city-interaction-result').textContent = text;
-    say(text + (!saveHealthy ? ' Saving unavailable: this change is session-only until storage works again.' : '') + ' Press 1 to inspect, 2 for the location action, or 0 or Escape to leave.');
+    say(text + (!saveHealthy ? ' Saving unavailable: this change is session-only until storage works again.' : '') + ' Press 1 to inspect, 2 for the location action, 3 to talk where available, or 0 or Escape to leave.');
   }
   function selectLocation(index) {
-    if (!locationMenu) return;
+    if (!locationMenu || locationMenu.conversation) return;
     const poi = poiAt(pos.x,pos.y);
     if (!poi || poi.id !== locationMenu.id) { closeLocation(); return; }
+    if (index === 3) { openConversation(); return; }
     if (index === 2) { closeLocation(); return; }
     if (index === 0) { locationFeedback(poi.name + '. ' + poi.describe + ' ' + (poi.serviceNote || '')); return; }
     const status = locationAction(poi), a = poi.action || {};
@@ -720,17 +837,20 @@ const CityMode = (() => {
     if (!poi) { say('No landmark at this intersection. Press L for nearby places or G to select a destination.'); return; }
     locationMenu = {id:poi.id,index:0};
     const panel = $('#city-interaction'); panel.hidden = false;
+    $('#city-conversation').hidden = true; $('#city-location-actions').hidden = false;
     $('#city-interaction-result').textContent = '';
     $('#city-action-inspect').onclick = () => selectLocation(0);
     $('#city-action-use').onclick = () => selectLocation(1);
     $('#city-action-leave').onclick = () => selectLocation(2);
-    ['#city-action-inspect','#city-action-use','#city-action-leave'].forEach((id,index) => {
-      $(id).onfocus = () => { if (locationMenu) locationMenu.index = index; };
+    $('#city-action-talk').onclick = () => selectLocation(3);
+    locationOptions().forEach((option,index) => {
+      $(option.id).onfocus = () => { if (locationMenu) locationMenu.index = index; };
     });
     renderLocation(); focusLocation(0,false);
     const action = locationAction(poi);
     say(`${poi.name}. ${poi.describe} ${poi.serviceNote || ''} Location menu. 1: inspect. 2: ${action.label}. ` +
       (action.available ? '' : 'Unavailable: ' + action.reason + ' ') +
+      (poi.npc ? '3: talk with ' + poi.npc.name + '. ' : '') +
       '0 or Escape: leave. Up and Down choose an option; Enter confirms. Opening this menu does not spend money or collect rewards.');
   }
 
@@ -788,7 +908,7 @@ const CityMode = (() => {
     const clueCount = Object.keys(s.flags || {}).length;
     say(`Case journal. Roaming ${d ? d.name : 'Capitol City'}, at ${intersectionName(pos.x, pos.y)}. ` +
       `Clues on file: ${clueCount}. Carrying: ${items.length ? items.join(', ') : 'nothing yet'}. ` +
-      `${s.cc.toLocaleString()} CC, health ${s.health} of ${s.maxHealth}. Visited ${visited.size} of ${city.pois.length} landmarks. ` +
+      `${s.cc.toLocaleString()} CC, health ${s.health} of ${s.maxHealth}. Visited ${visited.size} of ${city.pois.length} landmarks. City contacts met: ${Object.values(conversations).filter(r=>r.met).length}. ` +
       (!saveHealthy ? 'Saving unavailable; current progress is session-only. ' : '') +
       (marker ? markerStatus() + ' Press Y for a walking beacon.' : 'No marker. Press G for go-to.'));
   }
@@ -830,7 +950,7 @@ const CityMode = (() => {
     const here = poiAt(pos.x,pos.y);
     if (here) visited.add(here.id);
     const snapshot = {version:1,x:pos.x,y:pos.y,riding,marker:marker ? {...marker} : null,
-      visited:[...visited],starterGranted};
+      visited:[...visited],starterGranted,conversations:Object.fromEntries(Object.entries(conversations).map(([id,r])=>[id,{met:r.met===true,heard:[...r.heard]}]))};
     // The old cursor is only a compatibility mirror. Never prefer it over a
     // canonical snapshot: its separate write may have failed after the save.
     if (typeof Economy.save === 'function') {
@@ -848,7 +968,7 @@ const CityMode = (() => {
   }
   function loadState() {
     pos = {x:city.start.x,y:city.start.y}; riding = false; marker = null;
-    visited = new Set(); starterGranted = false; restoreNotice = '';
+    visited = new Set(); starterGranted = false; restoreNotice = ''; conversations = Object.create(null);
     let saved = Economy.state.world;
     if (!saved || saved.version !== 1) {
       saved = null;
@@ -875,6 +995,12 @@ const CityMode = (() => {
       const known = new Set(city.pois.map(p=>p.id));
       if (Array.isArray(saved.visited)) visited = new Set(saved.visited.filter(id=>known.has(id)));
       starterGranted = starterGranted || saved.starterGranted === true;
+      for (const p of city.pois.filter(p=>p.npc)) {
+        const npc = p.npc, record = saved.conversations?.[npc.id];
+        if (!record || typeof record !== 'object' || Array.isArray(record)) continue;
+        const allowed = new Set(npc.topics.flatMap(t=>[t.id+':default',...(t.variants||[]).map(v=>t.id+':'+v.id)]));
+        conversations[npc.id] = {met:record.met===true,heard:Array.isArray(record.heard) ? [...new Set(record.heard.filter(key=>allowed.has(key)))] : []};
+      }
     } else if (saved != null) restoreNotice = 'City save format was invalid. Using the safe starting position.';
   }
 
@@ -1049,13 +1175,27 @@ const CityMode = (() => {
     if (locationMenu) {
       e.preventDefault();
       if (e.repeat) return;
+      if (locationMenu.conversation) {
+        const npc = poiAt(pos.x,pos.y)?.npc;
+        if (!npc) { closeLocation(); return; }
+        if (K === 'Escape' || K === '0') { backFromConversation(); return; }
+        if (K === 'ArrowDown' || K === 's' || K === 'S') { focusConversation(locationMenu.topicIndex+1); return; }
+        if (K === 'ArrowUp' || K === 'w' || K === 'W') { focusConversation(locationMenu.topicIndex-1); return; }
+        if (K === 'Tab') { focusConversation(locationMenu.topicIndex+(e.shiftKey ? -1 : 1)); return; }
+        if (/^[1-8]$/.test(K)) { chooseTopic(Number(K)-1); return; }
+        if (K === 'Enter' || K === ' ') { chooseTopic(locationMenu.topicIndex); return; }
+        if (K === 'r' || K === 'R') TTS.replay();
+        if (K === 't' || K === 'T') TTS.setEnabled(!TTS.isEnabled());
+        return;
+      }
       if (K === 'Escape' || K === '0') { closeLocation(); return; }
       if (K === 'ArrowDown' || K === 's' || K === 'S') { focusLocation(locationMenu.index + 1); return; }
       if (K === 'ArrowUp' || K === 'w' || K === 'W') { focusLocation(locationMenu.index - 1); return; }
       if (K === 'Tab') { focusLocation(locationMenu.index + (e.shiftKey ? -1 : 1)); return; }
       if (K === '1') { selectLocation(0); return; }
       if (K === '2') { selectLocation(1); return; }
-      if (K === 'Enter' || K === ' ') { selectLocation(locationMenu.index); return; }
+      if (K === '3') { selectLocation(3); return; }
+      if (K === 'Enter' || K === ' ') { selectLocation(locationOptions()[locationMenu.index].action); return; }
       if (K === 'r' || K === 'R') { TTS.replay(); return; }
       if (K === 't' || K === 'T') { TTS.setEnabled(!TTS.isEnabled()); return; }
       return;

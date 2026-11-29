@@ -85,6 +85,8 @@ const Economy = (() => {
           marker: w.marker && typeof w.marker === 'object' ? {x:w.marker.x,y:w.marker.y} : null,
           visited: Array.isArray(w.visited) ? [...new Set(w.visited.filter(id=>typeof id === 'string'))] : [],
           starterGranted: w.starterGranted === true,
+          conversations: w.conversations && typeof w.conversations === 'object' && !Array.isArray(w.conversations) ?
+            Object.fromEntries(Object.entries(w.conversations).filter(([id,r])=>/^[a-z][a-z0-9_]{0,63}$/.test(id) && r && typeof r === 'object' && !Array.isArray(r)).map(([id,r])=>[id,{met:r.met===true,heard:Array.isArray(r.heard) ? [...new Set(r.heard.filter(key=>typeof key==='string' && key.length<=140))] : []}])) : {},
         } : null;
         if (w != null && !clean.world) loadNotice = 'The city snapshot format was not recognized. Legacy city data or the safe starting position will be used.';
         const finite = (v, fallback) => typeof v === 'number' && Number.isFinite(v) ? v : fallback;
