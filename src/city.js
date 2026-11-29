@@ -17,7 +17,7 @@
 const CityMode = (() => {
   const $ = sel => document.querySelector(sel);
   const CELL = 44;
-  const BUILD = 'v5.17';   // open-world step 5: reusable district conversations
+  const BUILD = 'v5.18';   // open-world step 6: persistent optional quests
   const VOICE = { pitch: 1.1, rate: 1.15, slot: 1 }; // Smart Glasses voice
   const BONNIE = { pitch: 1.45, rate: 1.08, slot: 10, gender: 'female', _charId: 'bonnie' }; // Bonnie voice
   // Location-specific music: now each district and POI has its own music field in city.json
@@ -76,6 +76,7 @@ const CityMode = (() => {
   let citySession = 0;
   let gotoPage = 0;
   let locationMenu = null;
+  let questMenu = null;
   let visited = new Set(), starterGranted = false;
   let conversations = Object.create(null);
   let restoreNotice = '', saveHealthy = true;
@@ -155,6 +156,18 @@ const CityMode = (() => {
             branches.add(v.id);
           }
         }
+      }
+    }
+    if (data.quests != null && !Array.isArray(data.quests)) fail('quest list');
+    const questIds = new Set();
+    for (const q of data.quests || []) {
+      if (!validId(q.id) || questIds.has(q.id) || !q.title || !q.summary || !q.giverName || !ids.has(q.giver) ||
+          !Number.isFinite(q.rewardCC) || q.rewardCC < 0 || typeof q.acceptText!=='string' || typeof q.completeText!=='string' ||
+          !Array.isArray(q.objectives) || !q.objectives.length) fail('quest definition');
+      questIds.add(q.id); const objectiveIds = new Set();
+      for (const o of q.objectives) {
+        if (!validId(o.id) || objectiveIds.has(o.id) || !ids.has(o.poi) || !o.label || typeof o.text!=='string') fail('quest objective');
+        objectiveIds.add(o.id);
       }
     }
     return data;
@@ -416,7 +429,7 @@ const CityMode = (() => {
       'These compass directions stay the same in both map and 3D views. L describes your location and nearest landmarks. ' +
       'P or E scans nearby landmarks; K lists this district. G opens destinations: use the printed letters or numbers, brackets or Page Up and Page Down to change page, 0 or Escape to cancel. ' +
       'N gives the selected route, one cardinal direction at a time. Y toggles beacon reminders after you move. X clears the destination; M marks your current intersection. ' +
-      'Enter or Space opens a location menu without spending money. There, 1 inspects, 2 performs the labeled action, 3 talks where an NPC is present, and 0 or Escape leaves. Inside a conversation, 0 or Escape returns to the location menu. B toggles Bonnie: up to three blocks, stopping at landmarks, navigation turns, markers and district boundaries. Route distances count blocks, not key presses. ' +
+      'Enter or Space opens a location menu without spending money. There, 1 inspects, 2 performs the labeled action, 3 talks where an NPC is present, 4 opens quests where offered, and 0 or Escape leaves. Q opens the quest journal; J includes quest progress. Inside a conversation, 0 or Escape returns to the location menu. B toggles Bonnie: up to three blocks, stopping at landmarks, navigation turns, markers and district boundaries. Route distances count blocks, not key presses. ' +
       'Backspace retraces your trail; U reads it. C switches 3D and map; O toggles spatial sound. J is the journal; I is inventory. R replays; T toggles voice; H toggles contrast. Escape returns to the menu. Question mark repeats this help.');
   }
 
@@ -531,7 +544,7 @@ const CityMode = (() => {
     const enc = ENCOUNTERS[Math.floor(Math.random() * ENCOUNTERS.length)];
     const session = citySession;
     setTimeout(() => {
-      if (!active || session !== citySession || locationMenu || gotoActive) return;
+      if (!active || session !== citySession || locationMenu || gotoActive || questMenu) return;
       try { if (enc.fx) { Economy.apply(enc.fx); saveState(); } } catch (e) {}
       try { if (enc.sfx) SFX.play(enc.sfx); } catch (e) {}
       try { paintHUD(); } catch (e) {}
@@ -665,9 +678,145 @@ const CityMode = (() => {
     }
     return result;
   }
+  /* ---------- optional quests: data-driven, explicit actions, atomic reward receipt ---------- */
+  const questList = () => city.quests || [];
+  function questRecord(q) {
+    const raw = Economy.state.quests?.[q.id];
+    if (!raw || typeof raw!=='object' || Array.isArray(raw)) return {status:'available',done:[],rewardPaid:false};
+    if (raw.rewardPaid===true || raw.status==='completed') return {status:'completed',done:q.objectives.map(o=>o.id),rewardPaid:true};
+    if (raw.status!=='active') return {status:'available',done:[],rewardPaid:false};
+    const present = new Set(Array.isArray(raw.done) ? raw.done : []), done=[];
+    for (const o of q.objectives) { if (!present.has(o.id)) break; done.push(o.id); }
+    return {status:'active',done,rewardPaid:false};
+  }
+  function questTarget(q) {
+    const record = questRecord(q);
+    return record.status==='active' && record.done.length<q.objectives.length ? q.objectives[record.done.length].poi : q.giver;
+  }
+  function questSummary(q) {
+    const record = questRecord(q);
+    if (record.status==='completed') return `${q.title}: completed. ${q.rewardCC} CC reward already recorded; no repeat payout.`;
+    if (record.status==='available') return `${q.title}: not accepted. Offered by ${q.giverName} at ${city.pois.find(p=>p.id===q.giver).name}. Completion reward ${q.rewardCC} CC.`;
+    const next = q.objectives[record.done.length];
+    return `${q.title}: ${record.done.length} of ${q.objectives.length} checks recorded. ` +
+      (next ? `Next: ${next.label}.` : `Ready to turn in. Return to ${q.giverName} at ${city.pois.find(p=>p.id===q.giver).name} for ${q.rewardCC} CC.`);
+  }
+  function questActionStatus(q) {
+    const record = questRecord(q), here = poiAt(pos.x,pos.y)?.id;
+    if (record.status==='completed') return {available:false,label:'Completed — reward already paid',reason:'This quest is complete. No repeat reward is available.'};
+    if (record.status==='available') return {available:here===q.giver,label:`Accept ${q.title} — ${q.rewardCC} CC on completion`,reason:`Accept this optional job from ${q.giverName} at ${city.pois.find(p=>p.id===q.giver).name}. Nothing is accepted by inspecting or tracking it.`};
+    const next = q.objectives[record.done.length];
+    if (next) return {available:here===next.poi,label:'Record check: '+next.label,reason:`Next: ${next.label}. Earlier visits, conversations and cache searches do not count as this explicit quest check.`};
+    return {available:here===q.giver,label:`Turn in report — receive ${q.rewardCC} CC once`,reason:`Both checks are recorded. Return to ${q.giverName} to turn in the report.`};
+  }
+  function locationQuests() {
+    const here = poiAt(pos.x,pos.y)?.id;
+    return questList().filter(q=>q.giver===here || (questRecord(q).status==='active' && q.objectives.some(o=>o.poi===here)));
+  }
+  function questFeedback(text) {
+    $('#city-quest-result').textContent = text;
+    say(text + (!saveHealthy ? ' Saving unavailable: this quest change is session-only until storage works again.' : '') + ' Q or 0 or Escape closes this quest panel.');
+  }
+  function runQuestAction(id) {
+    if (!active || !questMenu) return;
+    const q = questList().find(q=>q.id===id); if (!q) return;
+    const status = questActionStatus(q), record = questRecord(q);
+    if (!status.available) { questFeedback(status.reason); return; }
+    if (!Economy.state.quests || typeof Economy.state.quests!=='object' || Array.isArray(Economy.state.quests)) Economy.state.quests={};
+    let text;
+    if (record.status==='available') {
+      Economy.state.quests[q.id] = {status:'active',done:[],rewardPaid:false};
+      Economy.state.trackedQuest=q.id;
+      text=q.acceptText + ' Quest accepted. Open Q for objectives and Track next destination.';
+    } else if (record.done.length<q.objectives.length) {
+      const next=q.objectives[record.done.length];
+      Economy.state.quests[q.id]={...record,done:[...record.done,next.id]};
+      text=next.text + ' ' + questSummary(q);
+    } else {
+      // Install the receipt before applying CC, then save both in one record.
+      Economy.state.quests[q.id]={status:'completed',done:q.objectives.map(o=>o.id),rewardPaid:true};
+      if (Economy.state.trackedQuest===q.id) Economy.state.trackedQuest=null;
+      Economy.apply({cc:q.rewardCC});
+      text=q.completeText + ` Paid ${q.rewardCC} CC once. Balance ${Economy.state.cc} CC.`;
+    }
+    saveState(); paintHUD(); renderQuestPanel(); focusQuest(questMenu.index,false); questFeedback(text);
+  }
+  function trackQuest(id) {
+    if (!active || !questMenu) return;
+    const q=questList().find(q=>q.id===id); if (!q) return;
+    if (questRecord(q).status==='completed') { questFeedback('This quest is already complete. No further destination or reward is required.'); return; }
+    const target=city.pois.find(p=>p.id===questTarget(q));
+    marker={x:target.x,y:target.y}; Economy.state.trackedQuest=q.id;
+    saveState(); paintHUD(); City3D.setMarker(marker);
+    questFeedback(`Tracking ${q.title}. ${markerStatus(true)} Close this panel and press N for the route. Tracking does not accept or complete a quest.`);
+  }
+  function questControls() {
+    const list=questMenu?.mode==='location' ? locationQuests() : questList();
+    return list.flatMap(q=>[{id:q.id,kind:'act'},{id:q.id,kind:'track'}]);
+  }
+  function useQuestControl(index) {
+    const controls=questControls();
+    if (index===controls.length) { closeQuestPanel(); return; }
+    const control=controls[index]; if (!control) { questFeedback('No quest action on that number. Use the displayed buttons.'); return; }
+    if (control.kind==='act') runQuestAction(control.id); else trackQuest(control.id);
+  }
+  function renderQuestPanel() {
+    if (!questMenu) return;
+    const box=$('#city-quest-list'); box.innerHTML='';
+    const panel=questMenu, revision={};panel.revision=revision;
+    const list=questMenu.mode==='location' ? locationQuests() : questList(); let index=0;
+    $('#city-quest-title').textContent=questMenu.mode==='location' ? 'Location quests' : 'Quest journal';
+    $('#city-quest-description').textContent=list.length ? 'Optional jobs. Accept, record each check and turn in explicitly. Tracking only changes your destination marker. Rewards pay once on turn-in.' : 'No quests are offered at this location or in this map. You can close the panel safely.';
+    for (const q of list) {
+      const section=document.createElement('section'),heading=document.createElement('h3'),desc=document.createElement('p'),progress=document.createElement('p');
+      heading.textContent=q.title;desc.textContent=q.summary;progress.textContent=questSummary(q);
+      section.appendChild(heading);section.appendChild(desc);section.appendChild(progress);
+      const record=questRecord(q);
+      q.objectives.forEach(o=>{const line=document.createElement('p');line.textContent=(record.done.includes(o.id) ? 'Recorded: ' : 'Not recorded: ')+o.label;section.appendChild(line);});
+      const actions=document.createElement('div'); actions.className='city-interaction-buttons';
+      const status=questActionStatus(q);
+      for (const kind of ['act','track']) {
+        const button=document.createElement('button'),i=index++;
+        const available=kind==='act' ? status.available : record.status!=='completed';
+        button.type='button';button.textContent=`${i+1}. `+(kind==='act' ? status.label : record.status==='completed' ? 'Tracking finished — quest complete' : record.status==='available' ? 'Track the quest giver — does not accept' : 'Track next quest destination');
+        button.setAttribute('aria-disabled',available ? 'false' : 'true');
+        button.onclick=()=>{if(questMenu===panel&&panel.revision===revision)useQuestControl(i);};button.onfocus=()=>{if(questMenu)questMenu.index=i;};actions.appendChild(button);
+      }
+      section.appendChild(actions);box.appendChild(section);
+    }
+    $('#city-quest-close').onclick=()=>closeQuestPanel();
+    $('#city-quest-close').onfocus=()=>{if(questMenu)questMenu.index=questControls().length;};
+  }
+  function focusQuest(index,announce=true) {
+    if (!questMenu) return;
+    const controls=questControls();index=(index+controls.length+1)%(controls.length+1);questMenu.index=index;
+    const button=index===controls.length ? $('#city-quest-close') : $('#city-quest-list').querySelectorAll('button')[index];button.focus();
+    if (announce) {
+      const c=controls[index],q=c&&questList().find(q=>q.id===c.id),status=q&&questActionStatus(q);
+      say(button.textContent+(c?.kind==='act'&&!status.available ? '. Unavailable: '+status.reason : ''));
+    }
+  }
+  function openQuestPanel(mode='journal') {
+    if (locationMenu?.conversation) return;
+    questMenu={mode,index:0,fromLocation:!!locationMenu};
+    if(locationMenu)$('#city-interaction').hidden=true;
+    $('#city-quests').hidden=false;$('#city-quest-result').textContent='';renderQuestPanel();focusQuest(0,false);
+    const list=mode==='location' ? locationQuests() : questList();
+    say('Quest journal. '+list.map(questSummary).join(' ')+' Use the labeled action buttons to accept, record or turn in when at the right place. Tracking only sets a marker. Up and Down or Tab choose; Enter confirms. Q, 0 or Escape closes this panel.');
+  }
+  function closeQuestPanel(announce=true) {
+    const previous=questMenu;questMenu=null;$('#city-quests').hidden=true;
+    if (!previous || !active) return;
+    if (previous.fromLocation && locationMenu) {
+      $('#city-interaction').hidden=false;renderLocation();
+      const index=locationOptions().findIndex(o=>o.action===4);focusLocation(index<0 ? 0 : index,false);
+    } else $('#city-stage').focus();
+    if(announce)say(previous.fromLocation ? 'Back to the location menu. 0 or Escape leaves to the street.' : 'Back to the streets. N gives your selected route.');
+  }
   function locationOptions() {
     const options = [{id:'#city-action-inspect',action:0},{id:'#city-action-use',action:1}];
     if (poiAt(pos.x,pos.y)?.npc) options.push({id:'#city-action-talk',action:3});
+    if (locationQuests().length) options.push({id:'#city-action-quest',action:4});
     options.push({id:'#city-action-leave',action:2});
     return options;
   }
@@ -688,6 +837,7 @@ const CityMode = (() => {
   function renderConversation() {
     const npc = poiAt(pos.x,pos.y)?.npc;
     if (!npc || !locationMenu?.conversation) return;
+    $('#city-quest-notice').hidden=true;
     $('#city-interaction-title').textContent = npc.name;
     $('#city-interaction-description').textContent = locationMenu.greeting;
     $('#city-interaction-help').textContent = `Up/Down or Tab: choose a topic · Enter: confirm · 1–${npc.topics.length}: topic · 0/Escape: back to location menu`;
@@ -754,14 +904,18 @@ const CityMode = (() => {
     $('#city-conversation').hidden = true; $('#city-location-actions').hidden = false;
     $('#city-interaction-result').textContent = '';
     renderLocation(); focusLocation(2,false);
-    say('Back to the location menu. 1 inspects, 2 performs the service action, 3 talks, 0 or Escape leaves to the street.');
+    say('Back to the location menu. 1 inspects, 2 performs the service action, 3 talks, 4 opens quests where available, and 0 or Escape leaves to the street.');
   }
   function renderLocation() {
     if (!locationMenu) return;
     const poi = poiAt(pos.x,pos.y);
     if (!poi || poi.id !== locationMenu.id) { closeLocation(); return; }
     if (locationMenu.conversation) { renderConversation(); return; }
-    $('#city-interaction-help').textContent = 'Up/Down or Tab: choose · Enter: confirm · 1: inspect · 2: action · ' + (poi.npc ? '3: talk · ' : '') + '0/Escape: leave to streets';
+    $('#city-interaction-help').textContent = 'Up/Down or Tab: choose · Enter: confirm · 1: inspect · 2: action · ' + (poi.npc ? '3: talk · ' : '') + (locationQuests().length ? '4: quests · ' : '') + '0/Escape: leave to streets';
+    const quests=locationQuests();
+    $('#city-action-quest').hidden=!quests.length;
+    $('#city-quest-notice').hidden=!quests.length;
+    $('#city-quest-notice').textContent=quests.map(q=>questSummary(q)+' '+q.summary).join(' ');
     $('#city-action-talk').hidden = !poi.npc;
     $('#city-action-talk').textContent = poi.npc ? '3. Talk with ' + poi.npc.name : '';
     const action = locationAction(poi);
@@ -795,13 +949,14 @@ const CityMode = (() => {
   function locationFeedback(text) {
     renderLocation();
     $('#city-interaction-result').textContent = text;
-    say(text + (!saveHealthy ? ' Saving unavailable: this change is session-only until storage works again.' : '') + ' Press 1 to inspect, 2 for the location action, 3 to talk where available, or 0 or Escape to leave.');
+    say(text + (!saveHealthy ? ' Saving unavailable: this change is session-only until storage works again.' : '') + ' Press 1 to inspect, 2 for the location action, 3 to talk or 4 for quests where available, or 0 or Escape to leave.');
   }
   function selectLocation(index) {
-    if (!locationMenu || locationMenu.conversation) return;
+    if (questMenu || !locationMenu || locationMenu.conversation) return;
     const poi = poiAt(pos.x,pos.y);
     if (!poi || poi.id !== locationMenu.id) { closeLocation(); return; }
     if (index === 3) { openConversation(); return; }
+    if (index === 4 && locationQuests().length) { openQuestPanel('location'); return; }
     if (index === 2) { closeLocation(); return; }
     if (index === 0) { locationFeedback(poi.name + '. ' + poi.describe + ' ' + (poi.serviceNote || '')); return; }
     const status = locationAction(poi), a = poi.action || {};
@@ -843,6 +998,7 @@ const CityMode = (() => {
     $('#city-action-use').onclick = () => selectLocation(1);
     $('#city-action-leave').onclick = () => selectLocation(2);
     $('#city-action-talk').onclick = () => selectLocation(3);
+    $('#city-action-quest').onclick = () => selectLocation(4);
     locationOptions().forEach((option,index) => {
       $(option.id).onfocus = () => { if (locationMenu) locationMenu.index = index; };
     });
@@ -851,6 +1007,7 @@ const CityMode = (() => {
     say(`${poi.name}. ${poi.describe} ${poi.serviceNote || ''} Location menu. 1: inspect. 2: ${action.label}. ` +
       (action.available ? '' : 'Unavailable: ' + action.reason + ' ') +
       (poi.npc ? '3: talk with ' + poi.npc.name + '. ' : '') +
+      (locationQuests().length ? '4: optional quests. ' + locationQuests().map(questSummary).join(' ') + ' ' : '') +
       '0 or Escape: leave. Up and Down choose an option; Enter confirms. Opening this menu does not spend money or collect rewards.');
   }
 
@@ -906,7 +1063,7 @@ const CityMode = (() => {
     };
     const items = s.items.map(i => names[i] || i);
     const clueCount = Object.keys(s.flags || {}).length;
-    say(`Case journal. Roaming ${d ? d.name : 'Capitol City'}, at ${intersectionName(pos.x, pos.y)}. ` +
+    say((questList().length ? questList().map(questSummary).join(' ')+' Press Q for the quest journal and tracking. ' : '')+`Case journal. Roaming ${d ? d.name : 'Capitol City'}, at ${intersectionName(pos.x, pos.y)}. ` +
       `Clues on file: ${clueCount}. Carrying: ${items.length ? items.join(', ') : 'nothing yet'}. ` +
       `${s.cc.toLocaleString()} CC, health ${s.health} of ${s.maxHealth}. Visited ${visited.size} of ${city.pois.length} landmarks. City contacts met: ${Object.values(conversations).filter(r=>r.met).length}. ` +
       (!saveHealthy ? 'Saving unavailable; current progress is session-only. ' : '') +
@@ -925,7 +1082,7 @@ const CityMode = (() => {
     beaconTimer = setInterval(() => {
       if (!active || !marker) { stopBeacon(); return; }
       // Never replace a picker, repeat while stationary, or interrupt recent cues.
-      if (gotoActive || locationMenu || key() === lastReminder || Date.now() - lastCaptionAt < 10000 ||
+      if (gotoActive || locationMenu || questMenu || key() === lastReminder || Date.now() - lastCaptionAt < 10000 ||
           (typeof TTS.isBusy === 'function' && TTS.isBusy())) return;
       lastReminder = key();
       say(`Beacon. ${markerStatus(true)}`);
@@ -1016,8 +1173,12 @@ const CityMode = (() => {
     if (typeof Economy.ensureLoaded === 'function') Economy.ensureLoaded();
     citySession++;
     stopBeacon();
+    closeQuestPanel(false);
     closeLocation(false);
     loadState();
+    if (!Economy.state.quests || typeof Economy.state.quests!=='object' || Array.isArray(Economy.state.quests)) Economy.state.quests={};
+    for(const q of questList()) if(Object.hasOwn(Economy.state.quests,q.id)) { const record=questRecord(q);if(record.status==='available')delete Economy.state.quests[q.id];else Economy.state.quests[q.id]=record; }
+    if (!questList().some(q=>q.id===Economy.state.trackedQuest)) Economy.state.trackedQuest=null;
     lastPoiId = null;
     lastSigPoi = null;
     history = [{ x: pos.x, y: pos.y }];
@@ -1134,7 +1295,7 @@ const CityMode = (() => {
       view3d = false;
       applyView();
       Audio3D.updateListener(pos.x, pos.y, facing.x, facing.y);
-      if (locationMenu || gotoActive) return;
+      if (locationMenu || gotoActive || questMenu) return;
       say('The 3D view rendered black on this device, so I switched to the bright city map. All navigation still works the same.');
     }
   }
@@ -1155,6 +1316,7 @@ const CityMode = (() => {
   function exit() {
     if (!active) return;
     active = false;
+    closeQuestPanel(false);
     closeLocation(false);
     citySession++;
     stopBeacon();
@@ -1172,6 +1334,18 @@ const CityMode = (() => {
     if (!active) return;
     const K = e.key;
 
+    if (questMenu) {
+      e.preventDefault();if(e.repeat)return;
+      if(['0','Escape','q','Q'].includes(K)){closeQuestPanel();return;}
+      if(['ArrowDown','s','S'].includes(K)){focusQuest(questMenu.index+1);return;}
+      if(['ArrowUp','w','W'].includes(K)){focusQuest(questMenu.index-1);return;}
+      if(K==='Tab'){focusQuest(questMenu.index+(e.shiftKey ? -1 : 1));return;}
+      if(/^[1-9]$/.test(K)){useQuestControl(Number(K)-1);return;}
+      if(K==='Enter'||K===' '){useQuestControl(questMenu.index);return;}
+      if(K==='r'||K==='R')TTS.replay();
+      if(K==='t'||K==='T')TTS.setEnabled(!TTS.isEnabled());
+      return;
+    }
     if (locationMenu) {
       e.preventDefault();
       if (e.repeat) return;
@@ -1195,6 +1369,8 @@ const CityMode = (() => {
       if (K === '1') { selectLocation(0); return; }
       if (K === '2') { selectLocation(1); return; }
       if (K === '3') { selectLocation(3); return; }
+      if (K === '4') { selectLocation(4); return; }
+      if (K === 'q' || K === 'Q') { openQuestPanel(); return; }
       if (K === 'Enter' || K === ' ') { selectLocation(locationOptions()[locationMenu.index].action); return; }
       if (K === 'r' || K === 'R') { TTS.replay(); return; }
       if (K === 't' || K === 'T') { TTS.setEnabled(!TTS.isEnabled()); return; }
@@ -1218,7 +1394,7 @@ const CityMode = (() => {
     if (e.repeat && !isMoveKey) return;
     const handled = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D',
                      'Enter',' ','l','L','m','M','n','N','x','X','b','B','p','P','g','G','k','K','u','U',
-                     'c','C','o','O','i','I','r','R','t','T','h','H','j','J','y','Y','e','E','?','Backspace','Escape'];
+                     'c','C','o','O','i','I','r','R','t','T','h','H','j','J','q','Q','y','Y','e','E','?','Backspace','Escape'];
     if (!handled.includes(K)) return;
     e.preventDefault();
 
@@ -1245,6 +1421,7 @@ const CityMode = (() => {
       case 't': case 'T': try { TTS.setEnabled(!TTS.isEnabled()); say(TTS.isEnabled() ? 'Narration on.' : 'Narration off.'); } catch (e) {} break;
       case 'h': case 'H': { const on = !document.body.classList.contains('high-contrast'); document.body.classList.toggle('high-contrast', on); try { localStorage.setItem('ccs-hc', on ? '1' : '0'); } catch (e) {} say(`High contrast ${on ? 'on' : 'off'}.`); break; }
       case 'j': case 'J': cityJournal(); break;
+      case 'q': case 'Q': openQuestPanel(); break;
       case 'y': case 'Y': toggleBeacon(); break;
       case 'e': case 'E': echoPing(); break;
       case 'Backspace': stepBack(); break;

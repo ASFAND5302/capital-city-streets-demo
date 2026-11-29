@@ -7,6 +7,8 @@
 const Economy = (() => {
   const DEFAULTS = () => ({
     saveVersion: 2,
+    quests: {},
+    trackedQuest: null,
     world: null, // canonical city snapshot; shares this atomic save with flags/items/rewards
     cc: 0,
     health: 100,
@@ -89,6 +91,13 @@ const Economy = (() => {
             Object.fromEntries(Object.entries(w.conversations).filter(([id,r])=>/^[a-z][a-z0-9_]{0,63}$/.test(id) && r && typeof r === 'object' && !Array.isArray(r)).map(([id,r])=>[id,{met:r.met===true,heard:Array.isArray(r.heard) ? [...new Set(r.heard.filter(key=>typeof key==='string' && key.length<=140))] : []}])) : {},
         } : null;
         if (w != null && !clean.world) loadNotice = 'The city snapshot format was not recognized. Legacy city data or the safe starting position will be used.';
+        clean.quests = data.quests && typeof data.quests === 'object' && !Array.isArray(data.quests) ?
+          Object.fromEntries(Object.entries(data.quests).filter(([id,r])=>/^[a-z][a-z0-9_]{0,63}$/.test(id) && r && typeof r==='object' && !Array.isArray(r) && (r.rewardPaid===true || ['active','completed'].includes(r.status))).map(([id,r])=>[id,{
+            status:r.rewardPaid===true || r.status==='completed' ? 'completed' : 'active',
+            rewardPaid:r.rewardPaid===true || r.status==='completed',
+            done:Array.isArray(r.done) ? [...new Set(r.done.filter(id=>typeof id==='string'))] : [],
+          }])) : {};
+        clean.trackedQuest = typeof data.trackedQuest==='string' ? data.trackedQuest : null;
         const finite = (v, fallback) => typeof v === 'number' && Number.isFinite(v) ? v : fallback;
         clean.maxHealth = Math.max(1, finite(data.maxHealth, 100));
         clean.health = Math.max(0, Math.min(clean.maxHealth, finite(data.health, 100)));

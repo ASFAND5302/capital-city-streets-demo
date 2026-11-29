@@ -411,10 +411,12 @@
         <h2 id="city-interaction-title"></h2>
         <p id="city-interaction-description"></p>
         <p id="city-interaction-availability"></p>
+        <p id="city-quest-notice"></p>
         <div class="city-interaction-buttons" id="city-location-actions">
           <button id="city-action-inspect" type="button">1. Inspect and read the service notice</button>
           <button id="city-action-use" type="button">2. Location action</button>
           <button id="city-action-talk" type="button" hidden>3. Talk</button>
+          <button id="city-action-quest" type="button" hidden>4. Optional quests</button>
           <button id="city-action-leave" type="button">0. Leave — back to the streets</button>
         </div>
         <div id="city-conversation" hidden>
@@ -424,10 +426,18 @@
         <p id="city-interaction-result" role="status" aria-live="polite"></p>
         <p id="city-interaction-help">Up/Down or Tab: choose · Enter: confirm · 1: inspect · 2: action · 3: talk where available · 0/Escape: back/leave</p>
       </section>
+      <section id="city-quests" class="city-interaction" role="dialog" aria-modal="true" aria-labelledby="city-quest-title" aria-describedby="city-quest-description" hidden>
+        <h2 id="city-quest-title">Quest journal</h2>
+        <p id="city-quest-description"></p>
+        <div id="city-quest-list"></div>
+        <p id="city-quest-result" role="status" aria-live="polite"></p>
+        <button id="city-quest-close" type="button">0. Close quest panel</button>
+        <p>Up/Down or Tab: choose · Enter: confirm · displayed numbers: action · Q/0/Escape: close</p>
+      </section>
     </main>
     <p class="city-keys">
       ↑ ↓ ← → move · Enter location menu · L look · P sonar ping · K district guide · G go-to (A/B/C letters, 0 back) · U your trail<br/>
-      M set marker · N route directions · Y beacon reminders · X clear marker · B ride Bonnie · J journal · R replay · T voice · H contrast<br/>
+      M set marker · N route directions · Y beacon reminders · X clear marker · B ride Bonnie · J case/quest summary · Q quest journal · R replay · T voice · H contrast<br/>
       Backspace step back · C 3D/map view · O 3D sound · I case file · ? navigation help · Esc menu
       · <span id="city-ver"></span>
     </p>

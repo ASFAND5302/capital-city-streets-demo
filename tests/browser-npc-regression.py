@@ -37,7 +37,7 @@ async def main():
      check(await shared()==before,'conditional dialogue changes no shared state')
    before=await shared();await p.evaluate('document.getElementById("city-action-use").click()');check(await shared()==before,'hidden location service cannot fire while talking')
    await p.keyboard.press('Escape');check(await p.locator('#city-action-talk').evaluate('(e)=>e===document.activeElement'),'Escape returns focus to Talk')
-   await p.keyboard.press('Tab');await p.keyboard.press('Enter');check(await p.locator('#city-interaction').is_hidden(),'focused leave returns to street')
+   await p.locator('#city-action-leave').focus();await p.keyboard.press('Enter');check(await p.locator('#city-interaction').is_hidden(),'focused leave returns to street')
   check(await p.evaluate('Object.keys(JSON.parse(localStorage.getItem("ccs-save")).world.conversations).length')==3,'all three contacts remembered together')
   last=places[-1];await p.reload();await ready();await p.locator('[data-action="explore"]').click();await p.wait_for_function('CityMode.isActive()');await p.keyboard.press('Enter');await p.keyboard.press('3')
   check(await text()==last['npc']['repeatGreeting'],'repeat greeting survives actual page reload')

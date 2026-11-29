@@ -100,3 +100,7 @@ Nine optional crossing scenes now cover marina and yacht observations, Marlow’
 ## Continue from here
 
 The speedboat email batch is complete. Further requested content can continue from this release; the open-world roadmap is tracked separately in `OPEN_WORLD_STEP_1.md` and `OPEN_WORLD_STEP_2.md`. Step 2 navigation implementation and automated verification are complete in v5.14; hands-on blind-player validation is still outstanding. Step 3 location interactions are implemented and automatically tested in v5.15; see `OPEN_WORLD_STEP_3.md`. Step 4 world state and saving are implemented and automatically tested in v5.16; see `OPEN_WORLD_STEP_4.md`. Step 5 reusable NPC conversations are implemented and automatically tested in v5.17 for three Old Chapel contacts; see `OPEN_WORLD_STEP_5.md`. The next open-world checkpoint is Step 6: a persistent quest system and one complete test quest.
+
+## v5.18 — Open-world Step 6
+
+Completed the persistent optional quest framework and The Evening Rounds: explicit church acceptance, two ordered public-approach checks, return turn-in and once-only 120 CC reward. Q journal, J summary and location 4 Quests support spoken objectives and explicit navigation tracking. Main story remains independent. See [Step 6 implementation and verification](OPEN_WORLD_STEP_6.md) for save semantics, controls, test results and accessibility limitations.

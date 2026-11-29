@@ -866,5 +866,31 @@
       "serviceNote": "Only unpaid sightings already recorded while roaming can be collected. Each wanted face pays once."
     }
   ],
-  "sonarRange": 7
+  "sonarRange": 7,
+  "quests": [
+    {
+      "id": "chapel_rounds",
+      "title": "The Evening Rounds",
+      "giver": "st_verity_church",
+      "giverName": "Priest Malachai",
+      "rewardCC": 120,
+      "summary": "Malachai asks you to check two public approaches in Old Chapel, then report back. Stay outside the seized apartment and do not disturb the crypt candles. No purchase, cache search or story clue is required.",
+      "acceptText": "Malachai says, \"Take a quiet round for me. Listen from the public pavement outside Salena's building, then check the crypt approach without touching the candles. Come back and tell me how people can pass. I can pay 120 CC for the completed round.\"",
+      "completeText": "Malachai thanks you for checking both public approaches and returning with a practical report. This is neighborhood work, not new evidence in Salena's case.",
+      "objectives": [
+        {
+          "id": "apartment_approach",
+          "poi": "salena_apartment",
+          "label": "Check the public approach at Salena's Apartment",
+          "text": "From the public pavement you listen to residents taking the steps one at a time. You note the approach without crossing the police tape. The seized door stays closed; no case clue is awarded."
+        },
+        {
+          "id": "crypt_approach",
+          "poi": "chapel_crypt",
+          "label": "Check the Chapel Crypt approach",
+          "text": "You pause on the clear stone by the crypt approach and let the caretaker pass with a taper. You leave the candles and cache alone. The second observation is ready for Malachai."
+        }
+      ]
+    }
+  ]
 }
