@@ -17,7 +17,7 @@
 const CityMode = (() => {
   const $ = sel => document.querySelector(sel);
   const CELL = 44;
-  const BUILD = 'v5.14';   // open-world step 2: accessible navigation
+  const BUILD = 'v5.15';   // open-world step 3: location interactions
   const VOICE = { pitch: 1.1, rate: 1.15, slot: 1 }; // Smart Glasses voice
   const BONNIE = { pitch: 1.45, rate: 1.08, slot: 10, gender: 'female', _charId: 'bonnie' }; // Bonnie voice
   // Location-specific music: now each district and POI has its own music field in city.json
@@ -75,6 +75,7 @@ const CityMode = (() => {
   let active = false;
   let citySession = 0;
   let gotoPage = 0;
+  let locationMenu = null;
   let pos = { x: 0, y: 0 };
   let riding = false;
   let marker = null;
@@ -391,7 +392,7 @@ const CityMode = (() => {
       'These compass directions stay the same in both map and 3D views. L describes your location and nearest landmarks. ' +
       'P or E scans nearby landmarks; K lists this district. G opens destinations: use the printed letters or numbers, brackets or Page Up and Page Down to change page, 0 or Escape to cancel. ' +
       'N gives the selected route, one cardinal direction at a time. Y toggles beacon reminders after you move. X clears the destination; M marks your current intersection. ' +
-      'Enter or Space interacts here. B toggles Bonnie: up to three blocks, stopping at landmarks, navigation turns, markers and district boundaries. Route distances count blocks, not key presses. ' +
+      'Enter or Space opens a location menu without spending money. There, 1 inspects, 2 performs the labeled action, and 0 or Escape leaves. B toggles Bonnie: up to three blocks, stopping at landmarks, navigation turns, markers and district boundaries. Route distances count blocks, not key presses. ' +
       'Backspace retraces your trail; U reads it. C switches 3D and map; O toggles spatial sound. J is the journal; I is inventory. R replays; T toggles voice; H toggles contrast. Escape returns to the menu. Question mark repeats this help.');
   }
 
@@ -506,7 +507,7 @@ const CityMode = (() => {
     const enc = ENCOUNTERS[Math.floor(Math.random() * ENCOUNTERS.length)];
     const session = citySession;
     setTimeout(() => {
-      if (!active || session !== citySession) return;
+      if (!active || session !== citySession || locationMenu || gotoActive) return;
       try { if (enc.fx) { Economy.apply(enc.fx); Economy.save(); } } catch (e) {}
       try { if (enc.sfx) SFX.play(enc.sfx); } catch (e) {}
       try { paintHUD(); } catch (e) {}
@@ -612,91 +613,122 @@ const CityMode = (() => {
     maybeEncounter();
   }
 
-  /* ---------- POI interaction - with wrong sound ---------- */
-  function interact() {
-    const poi = poiAt(pos.x, pos.y);
-    if (!poi) { 
-      // GHLT - empty block, halki awaz
-      try {
-        if (typeof OGAudio !== 'undefined' && OGAudio.isEnabled()) {
-          OGAudio.playRealSFX('wrong');
-        } else {
-          SFX.play('fail');
-        }
-      } catch (e) { SFX.play('fail'); }
-      say('An empty block. Brick, streetlight, and wind.'); 
-      return; 
-    }
-    const a = poi.action || {};
-    // v5.2 bounty board: turn spotted wanted faces into cash
-    if (a.type === 'bounty') {
-      const board = [
-        { flag: 'bounty_mug', pay: 200, name: 'the Mirror Mugger' },
-        { flag: 'bounty_arson', pay: 300, name: 'the Dock Arsonist' },
-        { flag: 'bounty_pick', pay: 250, name: 'the Velvet Pickpocket' },
-      ];
-      const paid = [];
-      let total = 0;
-      for (const b of board) {
-        if (Economy.state.flags[b.flag] && !Economy.state.flags[b.flag + '_paid']) {
-          try { Economy.apply({ cc: b.pay, setFlag: b.flag + '_paid' }); } catch (e) {}
-          paid.push(`${b.name} — ${b.pay} CC`);
-          total += b.pay;
-        }
-      }
-      try { Economy.save(); } catch (e) {}
-      paintHUD();
-      if (paid.length) {
-        SFX.play('coin');
-        say(`Precinct 9 bounty board. Paid: ${paid.join('. ')}. Total ${total} CC. ` +
-          'More faces out there — keep your ears open on the streets.');
-      } else {
-        const wanted = board.filter(b => !Economy.state.flags[b.flag]).map(b => b.name);
-        SFX.play('tick');
-        say(wanted.length
-          ? `Precinct 9 bounty board. Nothing to collect. Still wanted: ${wanted.join(', ')}. Spot them while roaming and come back.`
-          : 'Precinct 9 bounty board. All bounties collected. The wall is clean — for now.');
-      }
-      return;
-    }
-    // v5.0 dead drops: one-time cache, first visit pays, later visits echo
-    if (a.type === 'cache') {
-      const flag = 'cache_' + poi.id;
-      if (!Economy.state.flags[flag]) {
-        try { Economy.apply({ ...(a.fx || {}), setFlag: flag }); Economy.save(); } catch (e) {}
-        SFX.play('success');
-        say((a.first || a.speakerLines || [{ speaker: 'glasses', text: poi.describe }])
-          .reduce((acc, l) => acc + ' ' + l.text, poi.name + '.'));
-      } else {
-        SFX.play('tick');
-        say((a.repeat || a.speakerLines || [{ speaker: 'glasses', text: poi.describe }])
-          .reduce((acc, l) => acc + ' ' + l.text, poi.name + '.'));
-      }
-      paintHUD();
-      return;
-    }
-    const speakLines = () => (a.speakerLines || [{ speaker: 'glasses', text: poi.describe }])
-      .reduce((acc, l) => acc + ' ' + l.text, poi.name + '.');
-
+  /* ---------- location menus: inspect first, act explicitly, leave safely ---------- */
+  const BOUNTIES = [
+    { flag: 'bounty_mug', pay: 200, name: 'the Mirror Mugger' },
+    { flag: 'bounty_arson', pay: 300, name: 'the Dock Arsonist' },
+    { flag: 'bounty_pick', pay: 250, name: 'the Velvet Pickpocket' },
+  ];
+  function locationAction(poi) {
+    const a = poi.action || {}, state = Economy.state;
+    const result = { label: a.label || 'Listen here', available: true, reason: '' };
     if (a.type === 'heal') {
-      Economy.apply({ health: Economy.state.maxHealth });
-      SFX.play('success');
-      say(speakLines());
+      result.label = a.label || 'Rest and restore health — free';
+      if (state.health >= state.maxHealth) { result.available = false; result.reason = 'Your health is already full. Rest is free when you need it.'; }
     } else if (a.type === 'buff') {
-      if (Economy.state.cc < a.cost) {
-        SFX.play('fail');
-        say(a.notEnough || `You need ${a.cost} CC.`);
-        return;
-      }
-      Economy.apply({ cc: -a.cost, health: a.health || 0, setFlag: a.flag });
-      Economy.save();
-      SFX.play('coin');
-      say(speakLines());
-    } else {
-      SFX.play('ping');
-      say(speakLines());
+      result.label = `${a.label || 'Buy a meal'} — ${a.cost} CC, up to ${a.health || 0} health`;
+      if (!Number.isFinite(a.cost) || a.cost < 0) { result.available = false; result.reason = 'This service has no valid price and cannot be purchased.'; }
+      else if (state.cc < a.cost) { result.available = false; result.reason = `You have ${state.cc} CC; you need ${a.cost} CC. No money has been taken.`; }
+      else if (state.health >= state.maxHealth && state.flags[a.flag]) { result.available = false; result.reason = 'Your health is full and this meal benefit is already recorded. No purchase is needed.'; }
+    } else if (a.type === 'cache') {
+      result.label = state.flags['cache_' + poi.id] ? 'Revisit the searched cache — no new reward' : 'Search the dead drop — one-time reward';
+    } else if (a.type === 'bounty') {
+      const due = BOUNTIES.filter(b => state.flags[b.flag] && !state.flags[b.flag + '_paid']);
+      result.label = `Collect reported bounties — ${due.reduce((sum,b) => sum+b.pay,0)} CC available`;
+      if (!due.length) { result.available = false; result.reason = BOUNTIES.every(b => state.flags[b.flag + '_paid']) ? 'All three bounties have already been paid. No further reward is available.' : 'No unpaid sightings are on file. Spot wanted faces while roaming, then return.'; }
+    } else if (a.type !== 'talk') {
+      result.available = false; result.reason = 'No service is available here. You can still inspect the location or leave.';
     }
-    paintHUD();
+    return result;
+  }
+  function renderLocation() {
+    if (!locationMenu) return;
+    const poi = poiAt(pos.x,pos.y);
+    if (!poi || poi.id !== locationMenu.id) { closeLocation(); return; }
+    const action = locationAction(poi);
+    $('#city-interaction-title').textContent = poi.name;
+    $('#city-interaction-description').textContent = poi.describe + (poi.serviceNote ? ' ' + poi.serviceNote : '');
+    $('#city-action-use').textContent = '2. ' + action.label;
+    // Keep unavailable controls focusable so their explanation can be heard.
+    $('#city-action-use').setAttribute('aria-disabled', action.available ? 'false' : 'true');
+    $('#city-interaction-availability').textContent = action.available ? 'Available. ' + (poi.action?.type === 'buff' ? 'Buying also records the existing meal benefit flag. ' : '') : 'Unavailable: ' + action.reason;
+  }
+  function focusLocation(index, announce = true) {
+    if (!locationMenu) return;
+    locationMenu.index = (index + 3) % 3;
+    const ids = ['#city-action-inspect','#city-action-use','#city-action-leave'];
+    const button = $(ids[locationMenu.index]);
+    button.focus();
+    if (announce) {
+      const poi = poiAt(pos.x,pos.y), action = locationAction(poi);
+      say(button.textContent + (locationMenu.index === 1 && !action.available ? '. Unavailable: ' + action.reason : ''));
+    }
+  }
+  function closeLocation(announce = true) {
+    const wasOpen = !!locationMenu;
+    locationMenu = null;
+    $('#city-interaction').hidden = true;
+    if (wasOpen && active) {
+      $('#city-stage').focus();
+      if (announce) say('Back to the streets. You have not moved. Arrow keys move; G selects a destination.');
+    }
+  }
+  function locationFeedback(text) {
+    renderLocation();
+    $('#city-interaction-result').textContent = text;
+    say(text + ' Press 1 to inspect, 2 for the location action, or 0 or Escape to leave.');
+  }
+  function selectLocation(index) {
+    if (!locationMenu) return;
+    const poi = poiAt(pos.x,pos.y);
+    if (!poi || poi.id !== locationMenu.id) { closeLocation(); return; }
+    if (index === 2) { closeLocation(); return; }
+    if (index === 0) { locationFeedback(poi.name + '. ' + poi.describe + ' ' + (poi.serviceNote || '')); return; }
+    const status = locationAction(poi), a = poi.action || {};
+    if (!status.available) { SFX.play('fail'); locationFeedback(status.reason); return; }
+    const lines = list => (list || [{text:poi.describe}]).map(l => l.text).join(' ');
+    let text = '';
+    if (a.type === 'heal') {
+      const gained = Economy.state.maxHealth - Economy.state.health;
+      Economy.apply({health:gained}); Economy.save();
+      SFX.play('success'); text = lines(a.speakerLines) + ` Restored ${gained} health. No charge.`;
+    } else if (a.type === 'buff') {
+      const before = Economy.state.health;
+      Economy.apply({cc:-a.cost,health:a.health || 0,setFlag:a.flag}); Economy.save();
+      SFX.play('coin'); text = lines(a.speakerLines) + ` Paid ${a.cost} CC. Restored ${Economy.state.health-before} health. Balance ${Economy.state.cc} CC.`;
+    } else if (a.type === 'cache') {
+      const flag = 'cache_' + poi.id, collected = !!Economy.state.flags[flag];
+      if (!collected) { Economy.apply({...a.fx,setFlag:flag}); Economy.save(); }
+      SFX.play(collected ? 'tick' : 'success'); text = lines(collected ? a.repeat : a.first);
+      if (collected && poi.id === 'greenhouse_bench' && !['payphone_rusty','chapel_crypt','pier_locker','theater_seat9','greenhouse_bench'].every(id => Economy.state.flags['cache_'+id])) text = 'The bench cache is empty. Other dead drops can still be found around the city.';
+      if (collected) text += ' No new reward.';
+    } else if (a.type === 'bounty') {
+      const due = BOUNTIES.filter(b => Economy.state.flags[b.flag] && !Economy.state.flags[b.flag+'_paid']);
+      for (const b of due) Economy.apply({cc:b.pay,setFlag:b.flag+'_paid'});
+      Economy.save(); SFX.play('coin');
+      text = 'Bounty board. Paid: ' + due.map(b => `${b.name}, ${b.pay} CC`).join('. ') + `. Balance ${Economy.state.cc} CC.`;
+    } else {
+      SFX.play('ping'); text = lines(a.speakerLines);
+    }
+    paintHUD(); locationFeedback(text);
+  }
+  function interact() {
+    const poi = poiAt(pos.x,pos.y);
+    if (!poi) { say('No landmark at this intersection. Press L for nearby places or G to select a destination.'); return; }
+    locationMenu = {id:poi.id,index:0};
+    const panel = $('#city-interaction'); panel.hidden = false;
+    $('#city-interaction-result').textContent = '';
+    $('#city-action-inspect').onclick = () => selectLocation(0);
+    $('#city-action-use').onclick = () => selectLocation(1);
+    $('#city-action-leave').onclick = () => selectLocation(2);
+    ['#city-action-inspect','#city-action-use','#city-action-leave'].forEach((id,index) => {
+      $(id).onfocus = () => { if (locationMenu) locationMenu.index = index; };
+    });
+    renderLocation(); focusLocation(0,false);
+    const action = locationAction(poi);
+    say(`${poi.name}. ${poi.describe} ${poi.serviceNote || ''} Location menu. 1: inspect. 2: ${action.label}. ` +
+      (action.available ? '' : 'Unavailable: ' + action.reason + ' ') +
+      '0 or Escape: leave. Up and Down choose an option; Enter confirms. Opening this menu does not spend money or collect rewards.');
   }
 
   /* ---------- markers & Bonnie ---------- */
@@ -769,7 +801,7 @@ const CityMode = (() => {
     beaconTimer = setInterval(() => {
       if (!active || !marker) { stopBeacon(); return; }
       // Never replace a picker, repeat while stationary, or interrupt recent cues.
-      if (gotoActive || key() === lastReminder || Date.now() - lastCaptionAt < 10000 ||
+      if (gotoActive || locationMenu || key() === lastReminder || Date.now() - lastCaptionAt < 10000 ||
           (typeof TTS.isBusy === 'function' && TTS.isBusy())) return;
       lastReminder = key();
       say(`Beacon. ${markerStatus(true)}`);
@@ -819,6 +851,7 @@ const CityMode = (() => {
       return;
     }
     citySession++;
+    closeLocation(false);
     loadState();
     lastPoiId = null;
     lastSigPoi = null;
@@ -935,6 +968,7 @@ const CityMode = (() => {
       view3d = false;
       applyView();
       Audio3D.updateListener(pos.x, pos.y, facing.x, facing.y);
+      if (locationMenu || gotoActive) return;
       say('The 3D view rendered black on this device, so I switched to the bright city map. All navigation still works the same.');
     }
   }
@@ -955,6 +989,7 @@ const CityMode = (() => {
   function exit() {
     if (!active) return;
     active = false;
+    closeLocation(false);
     citySession++;
     stopBeacon();
     saveState();
@@ -970,6 +1005,21 @@ const CityMode = (() => {
   document.addEventListener('keydown', e => {
     if (!active) return;
     const K = e.key;
+
+    if (locationMenu) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (K === 'Escape' || K === '0') { closeLocation(); return; }
+      if (K === 'ArrowDown' || K === 's' || K === 'S') { focusLocation(locationMenu.index + 1); return; }
+      if (K === 'ArrowUp' || K === 'w' || K === 'W') { focusLocation(locationMenu.index - 1); return; }
+      if (K === 'Tab') { focusLocation(locationMenu.index + (e.shiftKey ? -1 : 1)); return; }
+      if (K === '1') { selectLocation(0); return; }
+      if (K === '2') { selectLocation(1); return; }
+      if (K === 'Enter' || K === ' ') { selectLocation(locationMenu.index); return; }
+      if (K === 'r' || K === 'R') { TTS.replay(); return; }
+      if (K === 't' || K === 'T') { TTS.setEnabled(!TTS.isEnabled()); return; }
+      return;
+    }
 
     // The destination picker is modal: no movement, paid interactions or repeats leak through.
     if (gotoActive) {

@@ -179,9 +179,11 @@
             "speaker": "glasses",
             "text": "Safehouse. You rest among the maps and the quiet. Health restored."
           }
-        ]
+        ],
+        "label": "Rest at the safehouse — free"
       },
-      "music": "safehouse"
+      "music": "safehouse",
+      "serviceNote": "Free rest restores health. Merely opening this menu does not rest or heal."
     },
     {
       "id": "salena_apartment",
@@ -201,9 +203,11 @@
             "speaker": "glasses",
             "text": "The First Echo case begins here. Start the story from the main menu when you are ready."
           }
-        ]
+        ],
+        "label": "Listen outside the apartment"
       },
-      "music": "apartment"
+      "music": "apartment",
+      "serviceNote": "The apartment investigation is played in Story mode from the main menu. Free roam does not unlock the jingle puzzle."
     },
     {
       "id": "st_verity_church",
@@ -223,7 +227,8 @@
             "speaker": "glasses",
             "text": "Health restored."
           }
-        ]
+        ],
+        "label": "Rest by the candles — free"
       },
       "audio": {
         "type": "bell",
@@ -231,7 +236,8 @@
         "range": 120,
         "intervalSec": 240
       },
-      "music": "sacred"
+      "music": "sacred",
+      "serviceNote": "Free rest is available here. The fighting loan belongs to Story mode, not this city stop."
     },
     {
       "id": "pawnshop_ledger",
@@ -247,14 +253,16 @@
             "speaker": "ledger",
             "text": "Stoneface! Windows full of trouble, shelves full of answers. The Hurricane, eight hundred. Iron Chef plate, seven hundred. Priest gates the big purchases — I just make the city feel real."
           }
-        ]
+        ],
+        "label": "Hear Ledger's stock advice — no purchase"
       },
       "audio": {
         "type": "radio",
         "volume": 0.45,
         "range": 45
       },
-      "music": "pawnshop"
+      "music": "pawnshop",
+      "serviceNote": "Stock prices here are dialogue only. Weapon and armor purchases remain in Story mode; there is no free-roam purchase button."
     },
     {
       "id": "velvet_room",
@@ -270,14 +278,16 @@
             "speaker": "glasses",
             "text": "The Velvet Room. Three heartbeats in the back office counting cash. In the story, this is where the stickup happens."
           }
-        ]
+        ],
+        "label": "Listen at the club entrance"
       },
       "audio": {
         "type": "bass",
         "volume": 0.6,
         "range": 85
       },
-      "music": "velvet"
+      "music": "velvet",
+      "serviceNote": "This free-roam visit is a listening stop. The stickup and its rewards remain in Story mode."
     },
     {
       "id": "diner_blue_note",
@@ -297,14 +307,16 @@
             "speaker": "glasses",
             "text": "Focus plate served — black coffee, cornbread, quiet booth. Health up, mind sharp. Minus forty CC."
           }
-        ]
+        ],
+        "label": "Buy the Focus plate"
       },
       "audio": {
         "type": "murmur",
         "volume": 0.5,
         "range": 45
       },
-      "music": "diner"
+      "music": "diner",
+      "serviceNote": "The Focus plate costs 40 CC, restores up to 15 health and records the existing focusBuff flag. You may buy it at full health once for the flag; later meals need missing health."
     },
     {
       "id": "movie_theater",
@@ -322,9 +334,10 @@
           },
           {
             "speaker": "glasses",
-            "text": "Lore logged. The Monarch always knows more than it shows."
+            "text": "That is tonight's broadcast. This listening stop does not add a case clue."
           }
-        ]
+        ],
+        "label": "Listen to tonight's broadcast"
       },
       "audio": {
         "type": "music",
@@ -347,7 +360,8 @@
             "speaker": "harbor",
             "text": "Free-roam, huh? The block's quieter when you walk it slow. Keep your ears honest, Stoneface."
           }
-        ]
+        ],
+        "label": "Listen courtside"
       },
       "audio": {
         "type": "ball",
@@ -378,14 +392,16 @@
             "speaker": "news",
             "text": "Counter talk: big quiet man still sits courtside off Ironrail. Never loses. Never talks."
           }
-        ]
+        ],
+        "label": "Buy the buffalo plate"
       },
       "audio": {
         "type": "radio",
         "volume": 0.45,
         "range": 45
       },
-      "music": "market"
+      "music": "market",
+      "serviceNote": "The buffalo plate costs 50 CC, restores up to 10 health and records the existing gritBuff flag. You may buy it at full health once for the flag; later meals need missing health."
     },
     {
       "id": "bonnie_garage",
@@ -399,16 +415,18 @@
         "speakerLines": [
           {
             "speaker": "bonnie",
-            "text": "Garage is home, but the street is where I make sense. Press B anytime and I'll roll up. Three blocks a breath when you ride with me."
+            "text": "Leave this menu, then press B and I will roll up. Up to three blocks a breath, stopping at landmarks, navigation turns, markers and district boundaries."
           }
-        ]
+        ],
+        "label": "Hear Bonnie's travel advice"
       },
       "audio": {
         "type": "engine",
         "volume": 0.55,
         "range": 60
       },
-      "music": "garage"
+      "music": "garage",
+      "serviceNote": "Leave this menu and press B to ride. Bonnie stops at landmarks, route turns, markers and district boundaries."
     },
     {
       "id": "marlow_pier",
@@ -422,7 +440,18 @@
         "volume": 0.4,
         "range": 50
       },
-      "music": "pier"
+      "music": "pier",
+      "action": {
+        "type": "talk",
+        "label": "Ask about the crossing",
+        "speakerLines": [
+          {
+            "speaker": "glasses",
+            "text": "Marlow keeps the bow line tied. The island crossing is part of Chapter Three in Story mode; this free-roam stop does not launch the boat."
+          }
+        ]
+      },
+      "serviceNote": "Marlow keeps the bow line tied. The island crossing is part of Chapter Three in Story mode; this free-roam stop does not launch the boat."
     },
     {
       "id": "fish_market",
@@ -436,7 +465,18 @@
         "volume": 0.4,
         "range": 40
       },
-      "music": "market"
+      "music": "market",
+      "action": {
+        "type": "talk",
+        "label": "Listen to the market",
+        "speakerLines": [
+          {
+            "speaker": "glasses",
+            "text": "Crates scrape over wet boards while vendors call the evening prices. This stop is for local atmosphere; there is no fish-buying or selling service in free roam."
+          }
+        ]
+      },
+      "serviceNote": "Crates scrape over wet boards while vendors call the evening prices. This stop is for local atmosphere; there is no fish-buying or selling service in free roam."
     },
     {
       "id": "mansion",
@@ -445,7 +485,18 @@
       "x": 17,
       "y": 2,
       "describe": "The Mayor's mansion — gates, guards, and a gala that ends a city's lie.",
-      "music": "mansion"
+      "music": "mansion",
+      "action": {
+        "type": "talk",
+        "label": "Listen from the public gate",
+        "speakerLines": [
+          {
+            "speaker": "glasses",
+            "text": "You remain outside the gate. The guards are not admitting free-roam visitors. The gala and its choices belong to Chapter Five in Story mode; this stop does not bypass them."
+          }
+        ]
+      },
+      "serviceNote": "You remain outside the gate. The guards are not admitting free-roam visitors. The gala and its choices belong to Chapter Five in Story mode; this stop does not bypass them."
     },
     {
       "id": "tess_workshop",
@@ -459,7 +510,18 @@
         "volume": 0.35,
         "range": 45
       },
-      "music": "workshop"
+      "music": "workshop",
+      "action": {
+        "type": "talk",
+        "label": "Read the workshop notice",
+        "speakerLines": [
+          {
+            "speaker": "glasses",
+            "text": "Tools ring behind the shutters. Repairs and the healing chamber are not available at this free-roam stop. For a free rest, choose the safehouse or St. Verity Church with G."
+          }
+        ]
+      },
+      "serviceNote": "Tools ring behind the shutters. Repairs and the healing chamber are not available at this free-roam stop. For a free rest, choose the safehouse or St. Verity Church with G."
     },
     {
       "id": "carwash",
@@ -468,7 +530,18 @@
       "x": 6,
       "y": 9,
       "describe": "Steam, brushes, and a clean way to lose the police's eye.",
-      "music": "carwash"
+      "music": "carwash",
+      "action": {
+        "type": "talk",
+        "label": "Check the wash entrance",
+        "speakerLines": [
+          {
+            "speaker": "glasses",
+            "text": "Water drains under the gate. There is no wash or pursuit-clearing service here in free roam; no CC is charged and heat is unchanged."
+          }
+        ]
+      },
+      "serviceNote": "Water drains under the gate. There is no wash or pursuit-clearing service here in free roam; no CC is charged and heat is unchanged."
     },
     {
       "id": "greenhouse",
@@ -477,7 +550,18 @@
       "x": 10,
       "y": 8,
       "describe": "Warm glass and wet leaves — the quiet place crews meet when walls have ears.",
-      "music": "greenhouse"
+      "music": "greenhouse",
+      "action": {
+        "type": "talk",
+        "label": "Pause by the glass",
+        "speakerLines": [
+          {
+            "speaker": "glasses",
+            "text": "Leaves tap the warm panes. You can listen here and return to the street. This stop does not start a crew meeting or change your story progress."
+          }
+        ]
+      },
+      "serviceNote": "Leaves tap the warm panes. You can listen here and return to the street. This stop does not start a crew meeting or change your story progress."
     },
     {
       "id": "payphone_rusty",
@@ -504,7 +588,8 @@
             "text": "The payphone is empty. The dial tone hums for nobody."
           }
         ]
-      }
+      },
+      "serviceNote": "Search explicitly to collect this one-time cache. Reopening or inspecting does not collect it; revisiting does not pay again."
     },
     {
       "id": "chapel_crypt",
@@ -531,7 +616,8 @@
             "text": "The crypt is empty. Only candles and cold."
           }
         ]
-      }
+      },
+      "serviceNote": "Search explicitly to collect this one-time cache. Reopening or inspecting does not collect it; revisiting does not pay again."
     },
     {
       "id": "pier_locker",
@@ -558,7 +644,8 @@
             "text": "Locker nine hangs open and empty. Gulls only."
           }
         ]
-      }
+      },
+      "serviceNote": "Search explicitly to collect this one-time cache. Reopening or inspecting does not collect it; revisiting does not pay again."
     },
     {
       "id": "theater_seat9",
@@ -585,7 +672,8 @@
             "text": "Seat nine is just a seat now. The projector hums on."
           }
         ]
-      }
+      },
+      "serviceNote": "Search explicitly to collect this one-time cache. Reopening or inspecting does not collect it; revisiting does not pay again."
     },
     {
       "id": "greenhouse_bench",
@@ -612,7 +700,8 @@
             "text": "The bench just creaks. The chain is complete — five drops, one sister."
           }
         ]
-      }
+      },
+      "serviceNote": "Search explicitly to collect this one-time cache. Reopening or inspecting does not collect it; revisiting does not pay again."
     },
     {
       "id": "precinct_9",
@@ -624,7 +713,8 @@
       "describe": "Bulletproof glass, ringing phones, and a wall of wanted faces. The bounty board pays cash.",
       "action": {
         "type": "bounty"
-      }
+      },
+      "serviceNote": "Only unpaid sightings already recorded while roaming can be collected. Each wanted face pays once."
     }
   ],
   "sonarRange": 7

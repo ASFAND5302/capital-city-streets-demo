@@ -657,3 +657,19 @@ body.focus-mode #city-3d { filter: brightness(.45) grayscale(.5); }
   opacity: .16; transition: background 1.2s ease;
   mix-blend-mode: overlay;
 }
+
+/* Step 3: an explicit location menu above either city view. */
+.city-interaction {
+  position: absolute; z-index: 20; inset: 12px; margin: auto;
+  width: min(660px, calc(100% - 24px)); height: fit-content; max-height: calc(100% - 24px);
+  overflow-y: auto; box-sizing: border-box; padding: 20px;
+  color: var(--ink); background: #14141d; border: 2px solid var(--accent); border-radius: 12px;
+  box-shadow: 0 10px 60px #000; font-size: 1rem; line-height: 1.5;
+}
+.city-interaction[hidden] { display: none; }
+.city-interaction h2 { margin: 0 0 10px; font-size: 1.35rem; }
+.city-interaction-buttons { display: grid; gap: 10px; }
+.city-interaction button { padding: 12px; min-height: 48px; color: inherit; background: #242434; border: 1px solid #aaa; border-radius: 5px; text-align: left; font: inherit; cursor: pointer; }
+.city-interaction button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+.city-interaction button[aria-disabled="true"] { border-style: dashed; }
+body.high-contrast .city-interaction { color: #fff; background: #000; border-color: #fff; }
