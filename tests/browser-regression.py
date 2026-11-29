@@ -86,7 +86,7 @@ async def main():
    check(state['marker']['x']==poi['x'] and state['marker']['y']==poi['y'],'city destination '+str(index+1))
   await p.keyboard.press('g');pos=await p.evaluate('localStorage.getItem("ccs-city")');await p.keyboard.press('ArrowUp');check(await p.evaluate('localStorage.getItem("ccs-city")')==pos,'picker blocks movement');await p.keyboard.press('Escape');check(await p.evaluate('CityMode.isActive()'),'picker Escape stays in city')
   # Step 2: follow the rendered cardinal cues, including Bonnie's route turns.
-  await p.evaluate('CityMode.exit();localStorage.setItem("ccs-city",JSON.stringify({x:0,y:0,riding:true}));CityMode.enter()');await p.wait_for_function('CityMode.isActive()')
+  await p.evaluate('CityMode.exit();Economy.state.world=null;localStorage.setItem("ccs-city",JSON.stringify({x:0,y:0,riding:true}));CityMode.enter()');await p.wait_for_function('CityMode.isActive()')
   await p.keyboard.press('?');check('North is Up' in await p.locator('#city-caption').inner_text(),'city keyboard help available')
   await p.keyboard.press('ArrowUp');check('Cannot go north' in await p.locator('#city-caption').inner_text(),'collision announces blocked compass direction')
   await p.keyboard.press('l');check('Roads continue' in await p.locator('#city-caption').inner_text(),'look describes available roads')
@@ -107,15 +107,15 @@ async def main():
   # Step 3: every real location menu is inspectable and has a safe no-cost exit.
   places=await p.evaluate('fetch("data/city.json").then(r=>r.json()).then(d=>d.pois)')
   async def visit(place):
-   await p.evaluate('(p)=>{CityMode.exit();localStorage.setItem("ccs-city",JSON.stringify({x:p.x,y:p.y,riding:false}));return CityMode.enter()}',place)
+   await p.evaluate('(p)=>{CityMode.exit();Economy.state.world=null;localStorage.setItem("ccs-city",JSON.stringify({x:p.x,y:p.y,riding:false}));return CityMode.enter()}',place)
    await p.wait_for_function('CityMode.isActive()');await p.keyboard.press('Enter')
    await p.wait_for_selector('#city-interaction:not([hidden])')
   for place in places:
-   before=await p.evaluate('JSON.stringify(Economy.state)');await visit(place)
+   before=await p.evaluate('JSON.stringify({...Economy.state,world:null})');await visit(place)
    check(await p.locator('#city-interaction-title').inner_text()==place['name'],'location title '+place['id'])
    check(place['describe'] in await p.locator('#city-interaction-description').inner_text(),'location description '+place['id'])
-   check(await p.evaluate('JSON.stringify(Economy.state)')==before,'opening has no effect '+place['id'])
-   await p.keyboard.press('1');check(await p.evaluate('JSON.stringify(Economy.state)')==before,'inspect has no effect '+place['id'])
+   check(await p.evaluate('JSON.stringify({...Economy.state,world:null})')==before,'opening has no effect '+place['id'])
+   await p.keyboard.press('1');check(await p.evaluate('JSON.stringify({...Economy.state,world:null})')==before,'inspect has no effect '+place['id'])
    saved=await p.evaluate('localStorage.getItem("ccs-city")');await p.keyboard.press('ArrowLeft');await p.keyboard.press('g')
    check(await p.evaluate('localStorage.getItem("ccs-city")')==saved,'modal blocks movement and go-to '+place['id'])
    await p.keyboard.press('Tab');check(await p.locator('#city-action-use').evaluate('(e)=>e===document.activeElement'),'Tab selects action '+place['id'])

@@ -70,7 +70,7 @@ const Menu = (() => {
         if (typeof Economy !== 'undefined' && Economy.hasSave()) {
           cont.disabled = false;
           const sub = cont.querySelector('.msub');
-          if (sub) sub.textContent = 'Resume your last save';
+          if (sub) sub.textContent = !Economy.state.scene && Economy.state.world ? 'Resume your city exploration' : 'Resume your last saved case';
         } else {
           cont.disabled = true;
           const sub = cont.querySelector('.msub');
@@ -191,7 +191,8 @@ const Menu = (() => {
           hardStopMusic();
           setTimeout(() => {
             hardStopAll();
-            Game.play(sc);
+            if (!sc && Economy.state.world) CityMode.enter();
+            else Game.play(sc);
           }, 600);
         } else {
           TTS.interrupt('No saved case found yet.', MENU_VOICE);
@@ -208,7 +209,7 @@ const Menu = (() => {
         break;
       case 'chapters':
         showPanel('#chapters-panel');
-        TTS.interrupt('Chapter select. Choose any chapter. You start with the credits and level that chapter expects.', MENU_VOICE);
+        TTS.interrupt('Chapter select starts a fresh shared case and city save. You start with the credits and level that chapter expects.', MENU_VOICE);
         $('#chapters-panel .menu-btn')?.focus();
         break;
       case 'settings':

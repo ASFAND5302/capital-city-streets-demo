@@ -17,7 +17,7 @@
 const CityMode = (() => {
   const $ = sel => document.querySelector(sel);
   const CELL = 44;
-  const BUILD = 'v5.15';   // open-world step 3: location interactions
+  const BUILD = 'v5.16';   // open-world step 4: world state and saving
   const VOICE = { pitch: 1.1, rate: 1.15, slot: 1 }; // Smart Glasses voice
   const BONNIE = { pitch: 1.45, rate: 1.08, slot: 10, gender: 'female', _charId: 'bonnie' }; // Bonnie voice
   // Location-specific music: now each district and POI has its own music field in city.json
@@ -76,6 +76,8 @@ const CityMode = (() => {
   let citySession = 0;
   let gotoPage = 0;
   let locationMenu = null;
+  let visited = new Set(), starterGranted = false;
+  let restoreNotice = '', saveHealthy = true;
   let pos = { x: 0, y: 0 };
   let riding = false;
   let marker = null;
@@ -278,6 +280,7 @@ const CityMode = (() => {
     const d = districtAt(pos.x, pos.y);
     const poi = poiAt(pos.x, pos.y);
     let line = `${dirWord} — ${intersectionName(pos.x, pos.y)}.`;
+    if (!saveHealthy) line += ' Saving unavailable; current progress is session-only.';
 
     // District change -> play district's own music vibe
     if (lastDistrict && d && d.id !== lastDistrict.id) {
@@ -454,7 +457,7 @@ const CityMode = (() => {
     gotoOptions = city.pois.slice(gotoPage * 9, gotoPage * 9 + 9);
     const letters = 'ABCDEFGHI';
     say(`Go to. Page ${gotoPage + 1} of ${pages}. ` +
-      gotoOptions.map((p, i) => `${letters[i]} or ${i + 1} for ${p.name}, ${distTo(p.x,p.y) === 0 ? "here" : blocks(distTo(p.x,p.y)) + " " + dirTo(p.x,p.y)}`).join('. ') +
+      gotoOptions.map((p, i) => `${letters[i]} or ${i + 1} for ${p.name}${visited.has(p.id) ? ', visited' : ''}, ${distTo(p.x,p.y) === 0 ? "here" : blocks(distTo(p.x,p.y)) + " " + dirTo(p.x,p.y)}`).join('. ') +
       '. Use right bracket or Page Down for next page, left bracket or Page Up for previous. Press 0 or Escape to cancel.');
   }
   function openGoto() {
@@ -508,7 +511,7 @@ const CityMode = (() => {
     const session = citySession;
     setTimeout(() => {
       if (!active || session !== citySession || locationMenu || gotoActive) return;
-      try { if (enc.fx) { Economy.apply(enc.fx); Economy.save(); } } catch (e) {}
+      try { if (enc.fx) { Economy.apply(enc.fx); saveState(); } } catch (e) {}
       try { if (enc.sfx) SFX.play(enc.sfx); } catch (e) {}
       try { paintHUD(); } catch (e) {}
       say(enc.text);
@@ -647,7 +650,7 @@ const CityMode = (() => {
     if (!poi || poi.id !== locationMenu.id) { closeLocation(); return; }
     const action = locationAction(poi);
     $('#city-interaction-title').textContent = poi.name;
-    $('#city-interaction-description').textContent = poi.describe + (poi.serviceNote ? ' ' + poi.serviceNote : '');
+    $('#city-interaction-description').textContent = (visited.has(poi.id) ? 'Visited landmark. ' : '') + poi.describe + (poi.serviceNote ? ' ' + poi.serviceNote : '');
     $('#city-action-use').textContent = '2. ' + action.label;
     // Keep unavailable controls focusable so their explanation can be heard.
     $('#city-action-use').setAttribute('aria-disabled', action.available ? 'false' : 'true');
@@ -676,7 +679,7 @@ const CityMode = (() => {
   function locationFeedback(text) {
     renderLocation();
     $('#city-interaction-result').textContent = text;
-    say(text + ' Press 1 to inspect, 2 for the location action, or 0 or Escape to leave.');
+    say(text + (!saveHealthy ? ' Saving unavailable: this change is session-only until storage works again.' : '') + ' Press 1 to inspect, 2 for the location action, or 0 or Escape to leave.');
   }
   function selectLocation(index) {
     if (!locationMenu) return;
@@ -690,22 +693,22 @@ const CityMode = (() => {
     let text = '';
     if (a.type === 'heal') {
       const gained = Economy.state.maxHealth - Economy.state.health;
-      Economy.apply({health:gained}); Economy.save();
+      Economy.apply({health:gained}); saveState();
       SFX.play('success'); text = lines(a.speakerLines) + ` Restored ${gained} health. No charge.`;
     } else if (a.type === 'buff') {
       const before = Economy.state.health;
-      Economy.apply({cc:-a.cost,health:a.health || 0,setFlag:a.flag}); Economy.save();
+      Economy.apply({cc:-a.cost,health:a.health || 0,setFlag:a.flag}); saveState();
       SFX.play('coin'); text = lines(a.speakerLines) + ` Paid ${a.cost} CC. Restored ${Economy.state.health-before} health. Balance ${Economy.state.cc} CC.`;
     } else if (a.type === 'cache') {
       const flag = 'cache_' + poi.id, collected = !!Economy.state.flags[flag];
-      if (!collected) { Economy.apply({...a.fx,setFlag:flag}); Economy.save(); }
+      if (!collected) { Economy.apply({...a.fx,setFlag:flag}); saveState(); }
       SFX.play(collected ? 'tick' : 'success'); text = lines(collected ? a.repeat : a.first);
       if (collected && poi.id === 'greenhouse_bench' && !['payphone_rusty','chapel_crypt','pier_locker','theater_seat9','greenhouse_bench'].every(id => Economy.state.flags['cache_'+id])) text = 'The bench cache is empty. Other dead drops can still be found around the city.';
       if (collected) text += ' No new reward.';
     } else if (a.type === 'bounty') {
       const due = BOUNTIES.filter(b => Economy.state.flags[b.flag] && !Economy.state.flags[b.flag+'_paid']);
       for (const b of due) Economy.apply({cc:b.pay,setFlag:b.flag+'_paid'});
-      Economy.save(); SFX.play('coin');
+      saveState(); SFX.play('coin');
       text = 'Bounty board. Paid: ' + due.map(b => `${b.name}, ${b.pay} CC`).join('. ') + `. Balance ${Economy.state.cc} CC.`;
     } else {
       SFX.play('ping'); text = lines(a.speakerLines);
@@ -785,7 +788,8 @@ const CityMode = (() => {
     const clueCount = Object.keys(s.flags || {}).length;
     say(`Case journal. Roaming ${d ? d.name : 'Capitol City'}, at ${intersectionName(pos.x, pos.y)}. ` +
       `Clues on file: ${clueCount}. Carrying: ${items.length ? items.join(', ') : 'nothing yet'}. ` +
-      `${s.cc.toLocaleString()} CC, health ${s.health} of ${s.maxHealth}. ` +
+      `${s.cc.toLocaleString()} CC, health ${s.health} of ${s.maxHealth}. Visited ${visited.size} of ${city.pois.length} landmarks. ` +
+      (!saveHealthy ? 'Saving unavailable; current progress is session-only. ' : '') +
       (marker ? markerStatus() + ' Press Y for a walking beacon.' : 'No marker. Press G for go-to.'));
   }
 
@@ -821,24 +825,57 @@ const CityMode = (() => {
     describeMove('Stepping back', false, '');
   }
 
-  /* ---------- persistence ---------- */
+  /* ---------- persistence: one authoritative save for world and rewards ---------- */
   function saveState() {
-    try { localStorage.setItem('ccs-city', JSON.stringify({ x: pos.x, y: pos.y, riding, marker })); } catch (e) {}
+    const here = poiAt(pos.x,pos.y);
+    if (here) visited.add(here.id);
+    const snapshot = {version:1,x:pos.x,y:pos.y,riding,marker:marker ? {...marker} : null,
+      visited:[...visited],starterGranted};
+    // The old cursor is only a compatibility mirror. Never prefer it over a
+    // canonical snapshot: its separate write may have failed after the save.
+    if (typeof Economy.save === 'function') {
+      Economy.state.world = snapshot;
+      saveHealthy = Economy.save();
+    } else saveHealthy = true;
+    if (saveHealthy) {
+      try { localStorage.setItem('ccs-city',JSON.stringify(snapshot)); } catch (e) {}
+      try { if (starterGranted) localStorage.setItem('ccs-city-starter','1'); } catch (e) {}
+    }
+    const status = $('#city-save-status');
+    const statusText = saveHealthy ? 'City autosaved' : 'Saving unavailable — session only';
+    if (status && status.textContent !== statusText) status.textContent = statusText;
+    return saveHealthy;
   }
   function loadState() {
-    // Always establish a valid fresh spawn before attempting an older save.
-    pos = { x: city.start.x, y: city.start.y };
-    riding = false;
-    marker = null;
-    try {
-      const raw = localStorage.getItem('ccs-city');
-      if (raw) {
-        const s = JSON.parse(raw);
-        if (inBounds(s)) pos = { x: s.x, y: s.y };
-        riding = !!(s && s.riding === true);
-        if (s && inBounds(s.marker)) marker = { x: s.marker.x, y: s.marker.y };
-      }
-    } catch (e) {}
+    pos = {x:city.start.x,y:city.start.y}; riding = false; marker = null;
+    visited = new Set(); starterGranted = false; restoreNotice = '';
+    let saved = Economy.state.world;
+    if (!saved || saved.version !== 1) {
+      saved = null;
+      // A damaged old cursor must not discard the independent grant receipt.
+      try { starterGranted = localStorage.getItem('ccs-city-starter') === '1'; } catch (e) {}
+      try {
+        const raw = localStorage.getItem('ccs-city');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) restoreNotice = 'City save format was invalid. Using the safe starting position.';
+          else {
+            saved = parsed;
+            restoreNotice = saved.version === 1 ? 'City data restored from the compatibility record; available discovery data were kept.' : 'Older city data has been upgraded. Valid position and destination data were kept; past visits cannot be reconstructed.';
+          }
+        }
+      } catch (e) { restoreNotice = 'City save could not be read. Using the safe starting position.'; }
+    }
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      if (inBounds(saved)) pos = {x:saved.x,y:saved.y};
+      else restoreNotice = 'Saved city position was invalid. Using the safe starting position; valid shared progress is retained.';
+      riding = saved.riding === true;
+      if (inBounds(saved.marker)) marker = {x:saved.marker.x,y:saved.marker.y};
+      else if (saved.marker != null) restoreNotice += ' An invalid destination marker was cleared.';
+      const known = new Set(city.pois.map(p=>p.id));
+      if (Array.isArray(saved.visited)) visited = new Set(saved.visited.filter(id=>known.has(id)));
+      starterGranted = starterGranted || saved.starterGranted === true;
+    } else if (saved != null) restoreNotice = 'City save format was invalid. Using the safe starting position.';
   }
 
   /* ---------- enter / exit ---------- */
@@ -850,7 +887,9 @@ const CityMode = (() => {
       TTS.interrupt('The city map could not be loaded. Please try free roam again from the menu.', VOICE);
       return;
     }
+    if (typeof Economy.ensureLoaded === 'function') Economy.ensureLoaded();
     citySession++;
+    stopBeacon();
     closeLocation(false);
     loadState();
     lastPoiId = null;
@@ -864,12 +903,13 @@ const CityMode = (() => {
     // FIX: Stop lobby loud music when entering city free roam
     try { if (typeof Music !== 'undefined') Music.stop(); if (typeof OGAudio !== 'undefined') OGAudio.stopMusic(true); } catch (e) {}
 
-    // First visit: the crew advances a small stake so the sandbox isn't broke.
-    if (Economy.state.cc === 0 && !localStorage.getItem('ccs-city-starter')) {
-      Economy.apply({ cc: city.starterCC || 500 });
-      Economy.save();
-      localStorage.setItem('ccs-city-starter', '1');
+    // Mark the first city entry in the same snapshot as its grant. A player
+    // who already has credits does not reserve a future re-entry payout.
+    if (!starterGranted) {
+      if (Economy.state.cc === 0) Economy.apply({cc:city.starterCC || 500});
+      starterGranted = true;
     }
+    saveState();
 
     document.getElementById('main-menu').hidden = true;
     $('#game').hidden = true;
@@ -932,7 +972,7 @@ const CityMode = (() => {
       docEl.requestFullscreen().catch(() => {});
     }
 
-    say(`Free roam. You are at ${intersectionName(pos.x, pos.y)}, ${lastDistrict ? lastDistrict.name : 'Capitol City'}. ` +
+    say((Economy.loadNotice ? Economy.loadNotice + ' ' : '') + (restoreNotice ? restoreNotice + ' ' : '') + (!saveHealthy ? 'Saving is unavailable. Progress is kept for this session only until browser storage works again. ' : '') + `Free roam. You are at ${intersectionName(pos.x, pos.y)}, ${lastDistrict ? lastDistrict.name : 'Capitol City'}. ` +
       (view3d ? 'You are in the 3D street view — press C for the overhead map. ' : '') +
       'Listen: every landmark makes its own sound around you — church bells, club bass, a bouncing ball. Wear headphones for true direction. ' +
       'Press question mark for full navigation help. N gives cardinal route steps. Arrow keys move. P is sonar, G is go-to with letters, K district guide, L look around, B Bonnie. ' +

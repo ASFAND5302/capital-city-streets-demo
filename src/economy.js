@@ -6,6 +6,8 @@
 
 const Economy = (() => {
   const DEFAULTS = () => ({
+    saveVersion: 2,
+    world: null, // canonical city snapshot; shares this atomic save with flags/items/rewards
     cc: 0,
     health: 100,
     maxHealth: 100,
@@ -21,6 +23,7 @@ const Economy = (() => {
   });
 
   let s = DEFAULTS();
+  let initialized = false, loadNotice = "";
   const listeners = [];
 
   function notify() {
@@ -30,6 +33,7 @@ const Economy = (() => {
   /** Apply an effects object from the story data. */
   function apply(fx = {}) {
     if (!fx) return;
+    initialized = true;
     if (typeof fx.cc === 'number') s.cc = Math.max(0, s.cc + fx.cc);
     if (typeof fx.health === 'number') s.health = Math.max(0, Math.min(s.maxHealth, s.health + fx.health));
     if (typeof fx.heat === 'number') s.heat = Math.max(0, s.heat + fx.heat);
@@ -64,14 +68,25 @@ const Economy = (() => {
     get state() { return s; },
     apply, test, notify,
     onChange(fn) { listeners.push(fn); },
-    save() { try { localStorage.setItem('ccs-save', JSON.stringify(s)); return true; } catch (e) { return false; } },
+    ensureLoaded() { if (initialized) return true; const loaded = this.load(); initialized = true; return loaded; },
+    get loadNotice() { return loadNotice; },
+    save() { initialized = true; try { localStorage.setItem('ccs-save', JSON.stringify(s)); return true; } catch (e) { return false; } },
     load() {
       try {
+        loadNotice = '';
         const raw = localStorage.getItem('ccs-save');
         if (!raw) return false;
         const data = JSON.parse(raw);
-        if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
-        const clean = { ...DEFAULTS(), ...data };
+        if (!data || typeof data !== 'object' || Array.isArray(data)) { loadNotice = 'The saved case format is invalid. A safe session fallback is being used.'; return false; }
+        const clean = { ...DEFAULTS(), ...data, saveVersion: 2 };
+        const w = data.world;
+        clean.world = w && typeof w === 'object' && !Array.isArray(w) && w.version === 1 ? {
+          version: 1, x: w.x, y: w.y, riding: w.riding === true,
+          marker: w.marker && typeof w.marker === 'object' ? {x:w.marker.x,y:w.marker.y} : null,
+          visited: Array.isArray(w.visited) ? [...new Set(w.visited.filter(id=>typeof id === 'string'))] : [],
+          starterGranted: w.starterGranted === true,
+        } : null;
+        if (w != null && !clean.world) loadNotice = 'The city snapshot format was not recognized. Legacy city data or the safe starting position will be used.';
         const finite = (v, fallback) => typeof v === 'number' && Number.isFinite(v) ? v : fallback;
         clean.maxHealth = Math.max(1, finite(data.maxHealth, 100));
         clean.health = Math.max(0, Math.min(clean.maxHealth, finite(data.health, 100)));
@@ -85,10 +100,10 @@ const Economy = (() => {
         clean.storyNodeIndex = Number.isInteger(data.storyNodeIndex) && data.storyNodeIndex >= 0 ? data.storyNodeIndex : 0;
         clean.storyHistory = Array.isArray(data.storyHistory) ? data.storyHistory : [];
         clean.storyActions = data.storyActions && typeof data.storyActions === 'object' && !Array.isArray(data.storyActions) ? data.storyActions : {};
-        s = clean; notify(); return true;
-      } catch (e) { return false; }
+        s = clean; initialized = true; notify(); return true;
+      } catch (e) { loadNotice = 'Saved progress could not be read. This session will use a safe fallback; check browser storage before continuing.'; return false; }
     },
     hasSave() { try { return !!localStorage.getItem('ccs-save'); } catch (e) { return false; } },
-    reset() { s = DEFAULTS(); try { localStorage.removeItem('ccs-save'); } catch (e) {} notify(); },
+    reset() { s = DEFAULTS(); initialized = true; loadNotice = ''; for (const key of ['ccs-save','ccs-city','ccs-city-starter']) { try { localStorage.removeItem(key); } catch (e) {} } notify(); },
   };
 })();

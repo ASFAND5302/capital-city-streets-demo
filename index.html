@@ -75,9 +75,9 @@
         <p class="lbl" aria-hidden="true">Main menu</p>
         <ul class="menu-list" role="listbox" aria-label="Main menu" id="lobby-menu">
           <li role="none"><button class="menu-btn" role="option" data-action="start"
-            data-speak="Start game. Begin a new case as Stoneface. Press Enter.">
+            data-speak="Start game. Begin a new shared case and city save, replacing existing progress. Press Enter.">
             <span class="micon" aria-hidden="true">▶</span>
-            <span class="mlabel"><span class="mtitle">Start game</span><span class="msub">Begin a new case as Stoneface</span></span>
+            <span class="mlabel"><span class="mtitle">Start game</span><span class="msub">New case and city save — replaces progress</span></span>
             <span class="kbadge" aria-hidden="true">Enter</span>
           </button></li>
           <li role="none"><button class="menu-btn" role="option" data-action="continue" id="menu-continue"
@@ -89,7 +89,7 @@
           <li role="none"><button class="menu-btn" role="option" data-action="explore"
             data-speak="Explore the city. Free roam Capitol City block by block. Landmarks, markers, and Bonnie. Press Enter.">
             <span class="micon" aria-hidden="true">🗺</span>
-            <span class="mlabel"><span class="mtitle">Explore the city</span><span class="msub">Free roam Capitol City — landmarks, markers &amp; Bonnie</span></span>
+            <span class="mlabel"><span class="mtitle">Explore the city</span><span class="msub">Resume the city — position, discoveries &amp; Bonnie</span></span>
             <span class="kbadge" aria-hidden="true">Enter</span>
           </button></li>
           <li role="none"><button class="menu-btn" role="option" data-action="chapters"
@@ -140,6 +140,7 @@
             data-speak="Back. Return to main menu. Press Enter.">← Back</button>
           <h2 class="panel-title">Select chapter</h2>
         </div>
+        <p>Selecting a chapter replaces the shared case and city save, including city discoveries and collected rewards.</p>
         <ul class="menu-list">
           <li><button class="menu-btn" data-chapter="1"
             data-speak="Chapter One, The First Echo. Salena's apartment, the jingle lock, first blood. Press Enter to play.">
@@ -398,6 +399,7 @@
       <span class="hud-chip health" aria-label="Health">❤️ <span class="bar"><span id="city-health-fill"></span></span></span>
       <span id="city-ride" class="hud-chip ride" hidden>🚙 Riding Bonnie</span>
       <span id="city-marker-chip" class="hud-chip markerchip" hidden></span>
+      <span id="city-save-status" class="hud-chip" role="status" aria-live="polite"></span>
     </header>
     <main id="city-stage" tabindex="0" aria-label="Capitol City">
       <svg id="city-svg" viewBox="0 0 720 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

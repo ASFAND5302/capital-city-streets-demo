@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.15 — open-world Step 3 explicit location interactions.
+   v5.16 — open-world Step 4 unified world saving.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -1053,6 +1053,7 @@ const Game = (() => {
 
   /* ---------- boot / play - Mobile browser support ---------- */
   async function boot() {
+    try { if (Economy.ensureLoaded) Economy.ensureLoaded(); } catch (e) {}
     try { await loadData(); } catch (e) { console.error('loadData failed', e); }
     try { Input.onGlobal(globalKey); } catch (e) {}
     // Mobile: unlock audio on first gesture in game
