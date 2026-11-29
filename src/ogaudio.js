@@ -18,6 +18,7 @@ const OGAudio = (() => {
   let musicStopping = false;
   let currentChapter = null;
   let currentAmbient = null;
+  let ambientGeneration = 0, ambientStopping = false;
   let sfxBuffers = {};
   let loaded = false;
   let enabled = true;
@@ -324,10 +325,9 @@ const OGAudio = (() => {
       } else {
         el.src = track.file; el.load();
         el.play().catch(() => {});
-        if (musicGain) {
-          const finalVol = isDucked ? softVol() * 0.32 : softVol();
-          musicGain.gain.setTargetAtTime(finalVol, ac().currentTime, 0.35);
-        }
+        const finalVol = isDucked ? softVol() * 0.32 : softVol();
+        if (musicGain) musicGain.gain.setTargetAtTime(finalVol, ac().currentTime, 0.35);
+        else el.volume = finalVol;
       }
       currentTrack = trackId;
       console.log(`[OGAudio] Now playing: ${track.title} - ${isFightTrack ? 'INTENSE' : 'SOFT'}`);
@@ -491,18 +491,19 @@ const OGAudio = (() => {
         fightGain.gain.setTargetAtTime(musicLevel(0.82) * duckFactor, a.currentTime, 0.25);
       } catch (e) {}
     } else if (fightMusicEl) fightMusicEl.volume = musicLevel(0.82) * duckFactor;
-    if (ambientGain) {
-      try {
-        const a = ac();
-        ambientGain.gain.cancelScheduledValues(a.currentTime);
-        ambientGain.gain.setTargetAtTime(musVol * 0.18, a.currentTime, 0.3);
-      } catch (e) {}
-    }
   }
 
   function setSFXVol(v) {
     sfxVol = Math.max(0, Math.min(1, v));
     localStorage.setItem('ccs-oga-sfxvol', String(sfxVol));
+    const level = 0.18 * sfxVol * (isDucked ? 0.5 : 1);
+    if (ambientGain) {
+      try {
+        const a = ac();
+        ambientGain.gain.cancelScheduledValues(a.currentTime);
+        ambientGain.gain.setTargetAtTime(level, a.currentTime, 0.15);
+      } catch (e) {}
+    } else if (ambientEl) ambientEl.volume = level;
   }
 
   function setEnabled(on) {
@@ -517,7 +518,7 @@ const OGAudio = (() => {
   // BUG FIX: playAmbient now prevents overlapping, tracks currentAmbient
   function playAmbient(type) {
     if (!enabled) return;
-    if (currentAmbient === type) return; // already playing this ambient, no overlap
+    if (currentAmbient === type && ambientEl && !ambientEl.paused && !ambientStopping) return;
     const mapping = { city: 'ambient_city', rain: 'ambient_rain', night: 'ambient_city', water: 'ambient_rain', construction: 'ambient_city' };
     const fileKey = mapping[type] || 'ambient_city';
     const file = SFX_FILES[fileKey];
@@ -528,7 +529,7 @@ const OGAudio = (() => {
       if (currentAmbient && currentAmbient !== type) {
         stopAmbient(false);
       }
-      if (el.src.endsWith(file) && !el.paused && currentAmbient === type) return;
+      ++ambientGeneration; ambientStopping = false;
       el.src = file; el.load();
       el.play().catch(() => {});
       if (ambientGain) {
@@ -537,6 +538,7 @@ const OGAudio = (() => {
         const targetVol = isDucked ? 0.18 * sfxVol * 0.5 : 0.18 * sfxVol;
         ambientGain.gain.setTargetAtTime(targetVol, a.currentTime, 0.8);
       }
+      if (!ambientGain) el.volume = 0.18 * sfxVol * (isDucked ? 0.5 : 1);
       currentAmbient = type;
       console.log(`[OGAudio] Ambient: ${type} -> ${fileKey} (fixed overlap)`);
     } catch (e) {}
@@ -546,6 +548,7 @@ const OGAudio = (() => {
   function stopAmbient(hardOrFade = true) {
     const fade = hardOrFade === true ? true : hardOrFade === false ? false : true;
     const hardStop = !fade;
+    const generation = ++ambientGeneration; ambientStopping = true;
     if (!ambientEl) { currentAmbient = null; return; }
     try {
       if (!hardStop && ambientGain) {
@@ -553,6 +556,7 @@ const OGAudio = (() => {
         ambientGain.gain.cancelScheduledValues(a.currentTime);
         ambientGain.gain.setTargetAtTime(0.0001, a.currentTime, 0.6);
         setTimeout(() => {
+          if (generation !== ambientGeneration) return;
           try { ambientEl.pause(); ambientEl.currentTime = 0; } catch (e) {}
           currentAmbient = null;
           console.log('[OGAudio] Ambient faded out');
