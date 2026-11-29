@@ -172,6 +172,33 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  ok(g._current().scene==='store_haggle','continue after help resumes correct story scene');
  g._key('escape');ok(g.exitArmed(),'Escape arms exit prompt');g._key('escape');ok(!g.exitArmed()&&!el('game').hidden,'second Escape cancels exit');
  g.play('deleted-scene');await settle();ok(g._current().scene==='intro','missing scene falls back safely');
+ // v5.11: story cruising is optional, saveable, free and separate from city position.
+ reset();e.apply({cc:1234,health:-12,heat:2});storage.set('ccs-city',JSON.stringify({x:17,y:18,riding:false,marker:{x:5,y:7}}));
+ const walkingBeforeCruise=storage.get('ccs-city');await scene('ch2_drive');await choose('Cruise around');
+ ok(g._current().scene==='bonnie_cruise'&&e.state.flags.cruiseStarted,'chapter departure offers in-story cruising');
+ const cruiseButtons=el('choices').children;ok(cruiseButtons.length===10&&new Set(cruiseButtons.map(b=>b.dataset.hotkey)).size===10,'large cruise menu has unique choice keys including back');
+ for(const [label,flag]of [['Drive through Old Chapel','cruiseChapel'],['Pass the Midtown','cruiseMidtown'],['Take the Industrial','cruiseIndustrial'],['Roll past Garden','cruiseGarden'],['Follow the Harborfront','cruiseHarbor'],['See the Upper Hills','cruiseHills'],['Circle the Southside','cruiseSouthside']]) {
+  await choose(label);ok(e.state.flags[flag],'district tour discovery '+flag);
+  ok(story.scenes[g._current().scene].nodes[0].choices.some(c=>c.goto==='southside_arrive'),'district has direct main-story exit');
+  await choose('Choose another city area');
+ }
+ await choose('Drive through Old Chapel');await choose('Turn down the side street');ok(e.state.flags.cruiseChapelLane,'chapel detail stop');await choose('Choose another city area');
+ await choose('Roll past Garden');await choose('Pause at the public curb');ok(e.state.flags.cruiseParkPause,'park detail stop');await choose('Choose another city area');
+ const footballSpeechAt=spoken.length;await choose('Drive by the High Power');
+ ok(spoken.slice(footballSpeechAt).some(t=>t.includes('Jersey Black Bears')&&t.includes('Seattle Savages')),'requested football teams announced');
+ ok(spoken.slice(footballSpeechAt).includes('High Power Sports has been the best ever in Capitol City!'),'requested High Power announcement spoken');
+ await choose('Listen to one play');ok(e.state.flags.cruiseFootballPlay,'football observation logged');
+ g._key('journal');ok(spoken.at(-1).includes('Black Bears versus Savages'),'cruising discoveries in spoken journal');
+ e.save();const savedCruise=storage.get('ccs-save');g.toMenu();e.load();g.play(e.state.scene);await settle();await advance(500);
+ ok(g._current().scene==='cruise_football_play'&&e.state.flags.cruiseFootball,'continue resumes within story drive');
+ g.back();await settle();await advance(500);ok(g._current().scene==='cruise_football','Go back restores previous cruise stop');
+ await choose('Finish cruising');ok(g._current().scene==='southside_arrive','cruise continues to original Southside story');
+ ok(e.state.cc===1234&&e.state.health===88&&e.state.heat===2,'cruising has no money, health or heat effects');
+ ok(storage.get('ccs-city')===walkingBeforeCruise,'story drive leaves free-roam position and marker unchanged');
+ ok(!e.state.flags.ledger&&!e.state.flags.seraBond&&!e.state.flags.coords,'tour does not grant later story progression');
+ reset();await scene('bonnie_chat');await choose('Cruise around');ok(g._current().scene==='bonnie_cruise','Bonnie conversation also offers tour');await choose('Finish cruising');
+ ok(g._current().scene==='southside_arrive','tour can be skipped immediately');
+ reset();await scene('ch2_drive');await choose('Let Bonnie drive');ok(g._current().scene==='southside_arrive','original direct departure still works');
  // Cross-scene cost, damage and chance outcomes replay without charging again.
  const fixture={scenes:{a:{location:'A',nodes:[{choices:[{label:'Pay and enter',goto:'b',effects:{cc:-50,health:-5,addItem:'pass'},chance:{fail:0}}]}]},b:{location:'B',nodes:[{choices:[{label:'Stay',goto:'b'}]}]}}};
  reset();g._set(fixture);e.apply({cc:200});g._show('a');await settle();await advance(500);const pay=fixture.scenes.a.nodes[0].choices[0];

@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.10 — regression fixes: cancellation, save safety and controls.
+   v5.11 — optional in-story Bonnie city cruising.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -871,6 +871,12 @@ const Game = (() => {
 
   /* v4.0: Case journal — quest/clue recap, Hero's Call style (J key) */
   const CLUE_NAMES = {
+    cruiseStarted: 'Bonnie’s optional city drive', cruiseChapel: 'the Chapel Ward drive-by',
+    cruiseChapelLane: 'Salena’s neighborhood memory', cruiseMidtown: 'Midtown after dark',
+    cruiseIndustrial: 'the Industrial Row loop', cruiseGarden: 'the Garden Parks drive-by',
+    cruiseParkPause: 'a quiet park stop', cruiseHarbor: 'the Harborfront working road',
+    cruiseHills: 'the Upper Hills public streets', cruiseSouthside: 'Southside from Bonnie’s window',
+    cruiseFootball: 'the High Power Football drive-by', cruiseFootballPlay: 'one Black Bears versus Savages play',
     mansionChecked: 'the mansion approach check-in', gardenListened: 'a patrol cycle heard from cover',
     quartetHeard: 'the gala quartet’s working musicians', galaProgram: 'the charity-program heading',
     serviceObserved: 'the service-corridor workers', salenaRemembered: 'Salena remembered on the chapel steps',

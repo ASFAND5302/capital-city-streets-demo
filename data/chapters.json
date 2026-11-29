@@ -1124,6 +1124,13 @@
             {
               "label": "Ask Bonnie about the Southside first",
               "goto": "bonnie_chat"
+            },
+            {
+              "label": "Cruise around and check out the city first",
+              "goto": "bonnie_cruise",
+              "effects": {
+                "setFlag": "cruiseStarted"
+              }
             }
           ]
         }
@@ -1176,6 +1183,13 @@
             {
               "label": "Roll on to the Southside",
               "goto": "southside_arrive"
+            },
+            {
+              "label": "Cruise around and check out the city first",
+              "goto": "bonnie_cruise",
+              "effects": {
+                "setFlag": "cruiseStarted"
+              }
             }
           ]
         }
@@ -7046,6 +7060,599 @@
             {
               "label": "Return to the porch and sunset choice",
               "goto": "epilogue_sera"
+            }
+          ]
+        }
+      ]
+    },
+    "bonnie_cruise": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Bonnie — en route",
+      "art": "img/drive.jpg",
+      "music": "drive",
+      "amb": "radio",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "bonnie",
+              "text": "Scenic route, then. Same city, fewer orders. Pick an area and I’ll tell you what we’re passing."
+            },
+            {
+              "speaker": "glasses",
+              "text": "This is an optional story drive, separate from the free-roam map. No fare, no purchases, no change to your saved walking position."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "We can keep looking around or continue to the Southside whenever you’re ready. The case is still there."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Drive through Old Chapel Ward",
+              "goto": "cruise_chapel",
+              "effects": {
+                "setFlag": "cruiseChapel"
+              }
+            },
+            {
+              "label": "Pass the Midtown Strip",
+              "goto": "cruise_midtown",
+              "effects": {
+                "setFlag": "cruiseMidtown"
+              }
+            },
+            {
+              "label": "Take the Industrial Row loop",
+              "goto": "cruise_industrial",
+              "effects": {
+                "setFlag": "cruiseIndustrial"
+              }
+            },
+            {
+              "label": "Roll past Garden Parks",
+              "goto": "cruise_garden",
+              "effects": {
+                "setFlag": "cruiseGarden"
+              }
+            },
+            {
+              "label": "Follow the Harborfront road",
+              "goto": "cruise_harbor",
+              "effects": {
+                "setFlag": "cruiseHarbor"
+              }
+            },
+            {
+              "label": "See the Upper Hills streets",
+              "goto": "cruise_hills",
+              "effects": {
+                "setFlag": "cruiseHills"
+              }
+            },
+            {
+              "label": "Circle the Southside blocks",
+              "goto": "cruise_southside",
+              "effects": {
+                "setFlag": "cruiseSouthside"
+              }
+            },
+            {
+              "label": "Drive by the High Power Football game",
+              "goto": "cruise_football",
+              "effects": {
+                "setFlag": "cruiseFootball"
+              }
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_chapel": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Old Chapel Ward — Bonnie drive-by",
+      "art": "img/apartment_ext.jpg",
+      "music": "chapel",
+      "amb": "radio",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "bonnie",
+              "text": "Old Chapel Ward. Stone steps worn low in the middle, little groceries under upstairs flats. The church tower is the part the postcards remember."
+            },
+            {
+              "speaker": "glasses",
+              "text": "At the crossing, a delivery rider waits beside a woman carrying two folded chairs. Bonnie leaves them the space."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "This ward keeps the city’s older promises. Neighbors still notice whose light hasn’t come on. Sometimes that matters more than a patrol car."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Take the next turn slow. I used to know who lived above every shop here."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Turn down the side street and remember the neighborhood",
+              "goto": "cruise_chapel_lane",
+              "effects": {
+                "setFlag": "cruiseChapelLane"
+              }
+            },
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_chapel_lane": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Old Chapel Ward — Bonnie drive-by",
+      "art": "img/apartment_ext.jpg",
+      "music": "chapel",
+      "amb": "radio",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Bonnie takes a public side street at walking pace. A shopkeeper winds an awning in. Its ratchet pauses twice where the teeth are worn."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Salena used to race that sound. Buy the bread, get back before the awning came down."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Did she ever win?"
+            },
+            {
+              "speaker": "stoneface",
+              "text": "She said the shopkeeper slowed it for everybody else. Never for her."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Then I’ll leave that argument where she put it. Ready for another road?"
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the Chapel Ward drive-by",
+              "goto": "cruise_chapel"
+            },
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_midtown": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Midtown Strip — Bonnie drive-by",
+      "art": "img/southside.jpg",
+      "music": "midtown",
+      "amb": "radio",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "bonnie",
+              "text": "Midtown Strip. Clubs, cinemas, late kitchens. The city comes here to be somebody else for a few hours."
+            },
+            {
+              "speaker": "glasses",
+              "text": "Outside a theater, a ticket-taker folds the queue around a broken pavement tile. Behind the building, a dishwasher takes his break on an upturned crate."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Same block. Two evenings."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Exactly. Listen past the doors. The people keeping the lights on have a city too."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_industrial": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Industrial Row — Bonnie drive-by",
+      "art": "img/drive.jpg",
+      "music": "industrial",
+      "amb": "radio",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "bonnie",
+              "text": "Industrial Row. Garages, machine shops, yards that start before breakfast. When the rest of Capitol City breaks something, it arrives here with a promise to pay later."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A forklift waits inside a gate while a worker waves a cyclist across. Metal shutters rattle down farther along the road."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Tess works around here. She’ll tell you the city is mostly fasteners pretending to be permanent."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "And people keeping them tight."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Those too. I’m biased toward the mechanics."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_garden": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Garden Parks — Bonnie drive-by",
+      "art": "img/harbor.jpg",
+      "music": "garden",
+      "amb": "night",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "bonnie",
+              "text": "Garden Parks. A little space the city hasn’t managed to turn into a bill yet. Paths, courts, benches with more history than most statues."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A groundskeeper props a loose bin lid with a branch. Two runners disagree about whose turn it is to slow down."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Sounds almost peaceful."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Almost is a respectable achievement here. We can listen at the public curb for a moment. No need to turn every stop into a lead."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Pause at the public curb and listen to the park",
+              "goto": "cruise_park_pause",
+              "effects": {
+                "setFlag": "cruiseParkPause"
+              }
+            },
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_park_pause": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Garden Parks — Bonnie drive-by",
+      "art": "img/harbor.jpg",
+      "music": "garden",
+      "amb": "night",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Bonnie waits in a legal curb space. Shoes pass on the path. Someone calls a dog twice, then gives up and rustles a bag."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "That worked."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Clear incentives. City Hall could learn something."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A ball rolls beneath the bench and a small argument turns into laughter. You leave the moment alone."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "All right. Back on the road when you’re ready."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the park drive-by",
+              "goto": "cruise_garden"
+            },
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_harbor": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Harborfront — Bonnie drive-by",
+      "art": "img/boat.jpg",
+      "music": "pier",
+      "amb": "boat",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "bonnie",
+              "text": "Harborfront. Fish market, freight gates, ferry lights. This is where the city’s appetite comes ashore and its expensive secrets learn to float."
+            },
+            {
+              "speaker": "glasses",
+              "text": "From the public road, you pass a queue of refrigerated vans. Deckhands carry empty crates back toward the working piers."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "The postcard sells the yachts. The harbor runs on people who can tell the time by a delivery engine."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Stay on the public road. We’re looking, not boarding anything tonight."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_hills": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Upper Hills — Bonnie drive-by",
+      "art": "img/mansion.jpg",
+      "music": "mansion",
+      "amb": "mansion",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "bonnie",
+              "text": "Upper Hills. Quiet pavement, long driveways, gates far enough from the houses that nobody has to hear the visitor."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A gardener wheels cut branches past a security booth. A car behind us slows until the gate closes, then accelerates."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Even the quiet has staff."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "And somebody pays for it. That’s the useful question. From this road we can see the walls, not the accounts behind them."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_southside": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Southside Blocks — Bonnie drive-by",
+      "art": "img/southside.jpg",
+      "music": "southside",
+      "amb": "night",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "bonnie",
+              "text": "Southside Blocks. People call it rough and leave out who keeps making it that way. Shops, apartments, the court. Most of this neighborhood is just trying to get through an evening."
+            },
+            {
+              "speaker": "glasses",
+              "text": "A corner-store owner holds the door while someone carries a pram down a step. A basketball strikes the fence beyond the next block."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "That’s our destination."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Yes. We can stop and begin the case, or circle somewhere else first. You decide when sightseeing becomes business."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_football": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Bonnie — stadium drive-by",
+      "art": "img/drive.jpg",
+      "music": "pulse",
+      "amb": "radio",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "On the public stadium road, traffic slows. Through the open window comes a rolling cheer, then the public-address announcer."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "High Power Football tonight: the Jersey Black Bears against the Seattle Savages. That roar belongs to people who have forgotten their bills for one whole play."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "High Power Sports has been the best ever in Capitol City!"
+            },
+            {
+              "speaker": "stoneface",
+              "text": "Was that an advertisement?"
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Local pride. I’m allowed one enthusiastic announcement. We can pull into the public overlook and hear the next play, or keep driving."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Listen to one play from the public overlook",
+              "goto": "cruise_football_play",
+              "effects": {
+                "setFlag": "cruiseFootballPlay"
+              }
+            },
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
+            }
+          ]
+        }
+      ]
+    },
+    "cruise_football_play": {
+      "chapter": 2,
+      "chapterName": "The Block",
+      "location": "Bonnie — stadium drive-by",
+      "art": "img/drive.jpg",
+      "music": "pulse",
+      "amb": "radio",
+      "fx": "drive",
+      "nodes": [
+        {
+          "lines": [
+            {
+              "speaker": "glasses",
+              "text": "Bonnie stops clear of the moving lane. The stadium announcer names Jersey on offense. The snap pulls the crowd into a brief, expectant hush."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "Black Bears quarterback drops back. Seattle closes the pocket. Pass to the sideline—caught. The official signals the gain, and half the street celebrates."
+            },
+            {
+              "speaker": "stoneface",
+              "text": "I could hear the catch before the announcement. Everybody held the same breath."
+            },
+            {
+              "speaker": "bonnie",
+              "text": "That’s a city remembering how to want something together. No final score yet. Just one play."
+            },
+            {
+              "speaker": "glasses",
+              "text": "There is no ticket charge or wager. You return to the road when you choose."
+            }
+          ],
+          "choices": [
+            {
+              "label": "Return to the stadium drive-by",
+              "goto": "cruise_football"
+            },
+            {
+              "label": "Choose another city area with Bonnie",
+              "goto": "bonnie_cruise"
+            },
+            {
+              "label": "Finish cruising and continue to the Southside",
+              "goto": "southside_arrive"
             }
           ]
         }

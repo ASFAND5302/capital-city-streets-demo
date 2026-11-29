@@ -1,6 +1,6 @@
 # Scene exploration progress
 
-Current release: **v5.9**. All five chapters have received an exploration batch: 38 additional scenes in total, bringing the story from 107 to 145 scenes. This is not a claim that every original scene was rewritten.
+Scene-exploration baseline: **v5.9**, 38 added scenes across all five chapters. Latest content release: **v5.11**, adding 12 in-story Bonnie cruising scenes for **157 total scenes**. Regression fixes from v5.10 remain included. This is not a claim that every original scene was rewritten.
 
 # v5.6 — Batch 1
 
@@ -87,10 +87,14 @@ Verification: **258 story integration checks across 145 scenes**, **1,112 conten
 
 Automated checks use DOM/audio stubs. Real-browser narration timing, screen-reader interaction, blind-player usability and subjective pacing still need hands-on review.
 
+## v5.11 — In-story Bonnie city cruising
+
+The Chapter Two Bonnie departure and conversation now offer an optional story-menu city tour. Seven district drive-bys, a High Power Football stadium visit and three detail stops add 12 scenes. The stadium names Jersey Black Bears and Seattle Savages and includes the requested High Power Sports announcement. Every stop can return to the hub or continue to the Southside. Tour discoveries have journal entries; money, health, heat and free-roam position are not changed.
+
+See `BONNIE_CITY_CRUISING.md` for controls, entry-point scope and verification. This is not a new driving simulator or a replacement for the 2D/3D map.
+
 ## Continue from here
 
-The first scene-exploration pass now spans all five chapters. Next email item: **in-story Bonnie city cruising**, including area descriptions, meaningful explore/continue choices and the requested High Power Football drive-by (Jersey Black Bears versus Seattle Savages). This should be a story-menu activity, not a replacement for the existing 2D/3D free-roam map.
-
-After that: **speedboat exploration**, with marina/yacht observations, music changes, fast/chill choices and relevant context about the mayor’s lifestyle. Neither driving cruising nor boat cruising has been implemented by these exploration batches.
+Next email item: **speedboat exploration** during the crossing, including marina/yacht observations, music choices, fast/chill options and relevant context about the mayor’s lifestyle. New boat-cruising controls are still pending.
 
 The open-world roadmap’s accessible-navigation Step 2 remains separate from this email-driven story-content work.

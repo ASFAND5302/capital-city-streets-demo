@@ -22,9 +22,10 @@ for(let i=0;i<queue.length;i++)for(const id of links.get(queue[i])||[])if(!reach
 const ch4=['sam_precinct_brief','precinct_memorial','evidence_seals','safehouse_crosscheck','nyx_preparation','marina_workers','hotel_lobby_pause','suite_threshold','gala_preparation'];
 const ch3=['tess_workbench','bonnie_damage_check','marlow_account','pier_fee_board','island_promenade','casino_listen','dan_followup','sera_history','sera_salena','sera_island_talk'];
 const ch5=['mansion_checkin','garden_patrol_pause','gala_quartet','gala_program','service_alcove','chapel_remembrance','crew_tomorrow','sera_shared_quiet'];
-const additions=[...ch3,...ch4,...ch5];
+const cruise=['bonnie_cruise','cruise_chapel','cruise_chapel_lane','cruise_midtown','cruise_industrial','cruise_garden','cruise_park_pause','cruise_harbor','cruise_hills','cruise_southside','cruise_football','cruise_football_play'];
+const additions=[...ch3,...ch4,...ch5,...cruise];
 for(const id of additions){
- ok(reachable.has(id),`new scene reachable: ${id}`);ok(s[id].chapter===(ch5.includes(id)?5:ch4.includes(id)?4:3),`chapter assignment: ${id}`);
+ ok(reachable.has(id),`new scene reachable: ${id}`);ok(s[id].chapter===(cruise.includes(id)?2:ch5.includes(id)?5:ch4.includes(id)?4:3),`chapter assignment: ${id}`);
  ok(!s[id].art||fs.existsSync(path.join(root,s[id].art)),`existing art: ${id}`);
  const visited=new Set([id]),todo=[id];let returns=false;
  for(let i=0;i<todo.length;i++)for(const dest of links.get(todo[i])||[]){if(!additions.includes(dest))returns=true;else if(!visited.has(dest)){visited.add(dest);todo.push(dest);}}
@@ -39,4 +40,11 @@ ok(plain.has('c4_end'),'new exploration does not gate Chapter Four completion');
 ok(plain.has('the_end'),'new exploration does not gate Chapter Five completion');
 for(const id of ['end_execution','end_suicide','end_exile'])ok(plain.has(id),'original ending remains reachable: '+id);
 ok(s.epilogue_choice.nodes[0].choices.find(c=>c.goto==='epilogue_sera')?.condition?.flag==='seraBond','Sera ending still requires bond');
-console.log(`PASS: ${checks} content checks; ${Object.keys(s).length} scenes validated, all 27 Chapter Three–Five additions reachable with exits.`);
+ok(s.ch2_drive.nodes[0].choices.some(c=>c.goto==='southside_arrive'),'original direct Southside departure preserved');
+for(const id of cruise) {
+ const node=s[id].nodes[0];
+ ok(node.choices.some(c=>c.goto==='southside_arrive'),'every cruise scene can continue to Southside: '+id);
+ ok(node.choices.every(c=>!c.chance),'cruising introduces no random penalties: '+id);
+}
+ok(s.cruise_football.nodes[0].lines.some(l=>l.text==='High Power Sports has been the best ever in Capitol City!'),'exact requested sports line retained');
+console.log(`PASS: ${checks} content checks; ${Object.keys(s).length} scenes validated, all 39 tracked exploration/cruising additions reachable with exits.`);

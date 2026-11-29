@@ -47,6 +47,18 @@ async def main():
   scenes=await p.evaluate('Object.keys(Game.story().scenes)')
   for sid in scenes:
    await show(sid);check(await p.locator('#choices .choice').count()>0,'scene renders: '+sid)
+  # v5.11: the story-menu tour works without entering or moving free roam.
+  await p.evaluate('Economy.reset();Economy.apply({cc:1234});localStorage.setItem("ccs-city",JSON.stringify({x:3,y:8,riding:false,marker:{x:4,y:9}}))');await show('ch2_drive')
+  walk_before=await p.evaluate('localStorage.getItem("ccs-city")')
+  await choose('Cruise around and check out');check(await p.evaluate('Economy.state.scene')=='bonnie_cruise','story tour opens from Chapter Two')
+  check(await p.locator('#choices .choice').count()==10,'tour menu renders all district, stadium, continue and back options')
+  await choose('Drive by the High Power');check('Jersey Black Bears' in await p.locator('#log-lines').inner_text(),'stadium announcement names teams')
+  check('High Power Sports has been the best ever in Capitol City!' in await p.locator('#log-lines').inner_text(),'requested sports slogan reaches dialogue log')
+  await choose('Listen to one play');check(await p.evaluate('Economy.state.flags.cruiseFootballPlay===true'),'football detail visited')
+  await p.keyboard.press('Alt+ArrowLeft');await p.wait_for_function('!Game.isSpeaking()');check(await p.evaluate('Economy.state.scene')=='cruise_football','keyboard back returns from detail stop')
+  await choose('Finish cruising');check(await p.evaluate('Economy.state.scene')=='southside_arrive','tour rejoins original story')
+  check(await p.evaluate('Economy.state.cc===1234&&Economy.state.health===100&&Economy.state.heat===0'),'browser tour leaves economy unchanged')
+  check(await p.evaluate('localStorage.getItem("ccs-city")')==walk_before,'browser tour preserves walking position and marker')
   # Original story path from a new game through all five chapters, with puzzle clues.
   await p.evaluate('Economy.reset();Math.random=()=>0.99');await show('intro')
   route=['Put on the Smart Glasses',"Head to Salena's apartment",'Pick the front door lock','Search the writing desk','Keep the note','Search the bookshelf','Take the music box','Examine the bedroom door','Start the jingle','Touch the rosary','Touch the badge','Turn the music box crank','Take the right one','Slip left and counter','Knee up, elbow down','Close the distance','Open the wall safe','Pocket the drive','Melt into the night','Begin Chapter Two','Let Bonnie drive','Walk to the basketball court','Approach the quiet man',"Deal. Let's plan",'Count the heartbeats','Three heartbeats','Smart entry','Duck under','Sidestep and drop','Take the bag','Answer the phone','Drive to Old Chapel','Ask the priest for a fighting loan','Buy The Hurricane','Buy the Iron Chef armor','Open the gate','Begin Chapter Three','Take the coast road','Floor it through','Smoke the alley','Patch her with street plating',"Follow Sam's voice",'Thread the car wash','Pay him the truth','Come in quiet','Enter the casino','Call LOW','Stay professional','Begin Chapter Four','Go in through','Search Marrs','Feint high','Search Cole','Side-step at the last breath',"Check Ruiz's holster",'Close and pin','Enter the code','The order the five','Hunt the Dancer','Strike on the missing','Rush in the silence','Clap once','Take the dry-leaf','Refuse the hand','Move on the whistle','Answer: the precinct evidence','Ask for suite 9','Slide the lobby keycard','Begin Chapter Five','Go quiet over','Cross on the six','Take them in the waltz','Steam-vent distraction','Press: soup, roast, sweet',"Blind the sightline",'EXILE','Walk out to the crew','Stand on Chapel Row']
