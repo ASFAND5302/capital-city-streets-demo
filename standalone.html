@@ -10883,6 +10883,8 @@ body.high-contrast .city-interaction { color: #fff; background: #000; border-col
         <div class="game-logo">
           <h1>🏙 Capital City Streets</h1>
           <p id="quit-text">It is now safe to close this tab. Justice is coming — one block at a time.</p>
+          <button id="quit-back" class="back-btn" type="button" data-action="back-main"
+            data-speak="Back to main menu. Press Enter or tap to return." style="min-height:44px;min-width:44px;">Back to main menu</button>
         </div>
       </div>
     </div>
@@ -15060,7 +15062,7 @@ const Economy = (() => {
 /* === src/game.js === */
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.23 — A5 settings arrows separate navigation and slider adjustment.
+   v5.24 — A6 accessible Quit-screen return button.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -19038,7 +19040,8 @@ const Menu = (() => {
         break;
       case 'quit':
         showPanel('#quit-panel');
-        TTS.interrupt('Quit game. It is now safe to close this tab. Thank you for playing Capital City Streets.', MENU_VOICE);
+        $('#quit-back')?.focus();
+        TTS.interrupt('Quit game. It is now safe to close this tab. Use Back to main menu to keep playing. Thank you for playing Capital City Streets.', MENU_VOICE);
         break;
       case 'back-main':
         showPanel('#menu-list-wrap');

@@ -267,7 +267,8 @@ const Menu = (() => {
         break;
       case 'quit':
         showPanel('#quit-panel');
-        TTS.interrupt('Quit game. It is now safe to close this tab. Thank you for playing Capital City Streets.', MENU_VOICE);
+        $('#quit-back')?.focus();
+        TTS.interrupt('Quit game. It is now safe to close this tab. Use Back to main menu to keep playing. Thank you for playing Capital City Streets.', MENU_VOICE);
         break;
       case 'back-main':
         showPanel('#menu-list-wrap');
