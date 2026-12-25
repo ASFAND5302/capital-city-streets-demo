@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.24 — A6 accessible Quit-screen return button.
+   v5.25 — B7 actual damage/remaining-health feedback before scene narration.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -39,6 +39,7 @@ const Game = (() => {
   let armed = false;        // Esc-to-menu confirmation state
   let armTimer = null;
   let storyPrompt = null, narrationCursor = 0, lastCaption = null;
+  let sceneFeedback = null; // transient narration prelude, never a story reward or save receipt
   let lastChapter = -1;
   let lastAmb = null;
   let lastLocation = null;
@@ -250,12 +251,14 @@ const Game = (() => {
   }
 
   /* ---------- scene / node runner - HAR CHAPTER KI APNI VIBE ---------- */
-  function showScene(sceneId, nodeIndex = 0) {
+  function showScene(sceneId, nodeIndex = 0, feedback = null) {
     dismissStoryPrompt(false);
     const scene = story.scenes[sceneId];
     if (!scene || !scene.nodes[nodeIndex]) { console.error('Missing scene/node:', sceneId, nodeIndex); return; }
     cancelOptions();
+    sceneFeedback=feedback;
     current = { scene: sceneId, nodeIndex };
+    picking=false; // the committed transition has finished; prompts may pause its narration
     if (!helpMode) {
       Economy.state.scene = sceneId;
       Economy.state.storyNodeIndex = nodeIndex;
@@ -453,7 +456,7 @@ const Game = (() => {
     speaking = true;
 
     let lastSpeaker = null;
-    const lines = [...(node.lines || [])];
+    const lines = [...(sceneFeedback ? [{speaker:'glasses',text:sceneFeedback,voiceFile:null,_feedback:true}] : []), ...(node.lines || [])];
     if (current.scene === 'boat_radio') {
       const radio = Economy.state.boatRadio || { mood: 'sea', boosted: false };
       const names = { sea: 'coastal mix', boat_upbeat: 'upbeat drive mix', midtown: 'late-night city mix' };
@@ -469,7 +472,7 @@ const Game = (() => {
       showCaption(line.speaker, line.text);
       if (!(resumed && lineIndex===startLine)) logLine(line.speaker, line.text);
       // Pass character id to TTS for RealVoices (real human, not computer)
-      const voiceProfile = { ...(c.voice || {}), _charId: line.speaker, _voiceFile: line.voiceFile ?? null };
+      const voiceProfile = { ...(c.voice || {}), _charId: line.speaker, _voiceFile: line.voiceFile ?? null, _skipReal: line._feedback === true };
       // Spatial: character voice from its 3D position
       if (typeof Spatial !== 'undefined' && line.speaker) {
         // Place stinger spatially
@@ -502,7 +505,7 @@ const Game = (() => {
       if (!skipping) {
         // Use real human voice if available, else computer TTS
         try {
-          if (typeof RealVoices !== 'undefined' && RealVoices.isEnabled()) {
+          if (!line._feedback && typeof RealVoices !== 'undefined' && RealVoices.isEnabled()) {
             const realPlayed = await RealVoices.playReal(line.text, line.speaker, line.voiceFile ?? null);
             if (thisRun !== runId) return;
             if (realPlayed === false) {
@@ -600,7 +603,7 @@ const Game = (() => {
     }, 80);
   }
 
-  function go(goto) {
+  function go(goto, feedback = null) {
     if (!goto) return;
     if (goto === '@menu' || goto === '@title') return toMenu();
     if (goto === '@city') { if (Music.setSceneBoost) Music.setSceneBoost(1); cancelOptions(); runId++; speaking = false; TTS.stop(); CityMode.enter(); return; }
@@ -611,7 +614,7 @@ const Game = (() => {
       history().push({ scene: current.scene, nodeIndex: current.nodeIndex });
       if (Economy.state.storyHistory.length > HISTORY_LIMIT) Economy.state.storyHistory.shift();
     }
-    showScene(sceneId, nodeIndex);
+    showScene(sceneId, nodeIndex, feedback);
   }
 
   // v4.1: stop a pending "N options..." announcement when leaving the story
@@ -645,6 +648,7 @@ const Game = (() => {
     if (choice._back) { if (!choice._disabled) back(); return; }
     if (!Economy.test(choice.condition)) { renderChoices(story.scenes[current.scene].nodes[current.nodeIndex]); return; }
     const alreadyDone = completed(choice);
+    const healthBefore=Economy.state.health;
     picking = true;
     armed = false;
     try { document.querySelectorAll('#choices .choice').forEach(b => { b.disabled = true; }); } catch (e) {}
@@ -689,8 +693,9 @@ const Game = (() => {
       const st = $('#stage');
       st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
       Economy.apply(choice.chance.failEffects);
-      if (Economy.state.health <= 0) return knockedOut();
-      go(choice.chance.failGoto || current.scene + ':' + current.nodeIndex);
+      const feedback=damageFeedback(healthBefore);
+      if (Economy.state.health <= 0) return knockedOut(feedback);
+      go(choice.chance.failGoto || current.scene + ':' + current.nodeIndex, feedback);
       return;
     }
 
@@ -884,12 +889,20 @@ const Game = (() => {
       }
     }
 
-    if (Economy.state.health <= 0) return knockedOut();
+    const feedback=damageFeedback(healthBefore);
+    if (Economy.state.health <= 0) return knockedOut(feedback);
     // BUG FIX v2.2: Small delay to ensure TTS fully stopped before next line - prevents double voice
     const transitionRun = runId;
     setTimeout(() => {
-      if (transitionRun === runId && !$('#game').hidden) go(current.scene === 'hospital' && choice.recoveryReturn === true ? recoveryEntry() : choice.goto);
+      if (transitionRun === runId && !$('#game').hidden) go(current.scene === 'hospital' && choice.recoveryReturn === true ? recoveryEntry() : choice.goto, feedback);
     }, 35);
+  }
+
+  function damageFeedback(before) {
+    const health=Economy.state.health, damage=Math.max(0,before-health);
+    if (!damage) return null;
+    return `You took ${damage} damage, health ${health} of ${Economy.state.maxHealth}.` +
+      (health<35 ? ' Warning: low health.' : '');
   }
 
   const CHAPTER_STARTS = Object.freeze({1:'intro',2:'ch2_drive',3:'c3_open',4:'c4_open',5:'c5_open'});
@@ -907,12 +920,14 @@ const Game = (() => {
     return CHAPTER_STARTS[level===1 && Economy.state.flags.ch2_started ? 2 : level];
   }
 
-  function knockedOut() {
+  function knockedOut(feedback = null) {
     const chapter = story.scenes[current.scene]?.chapter;
     Economy.state.hospitalReturn = CHAPTER_STARTS[chapter] || recoveryEntry();
     Economy.apply({ health: 100 - Economy.state.health, cc: -Math.min(500, Economy.state.cc) });
-    TTS.speak('You are down. Waking up in the hospital. 500 CC gone to the bill.', {});
-    go(story.knockoutGoto || 'hospital');
+    // Capture damage text before healing, then narrate it in the hospital runner
+    // so recovery is saved immediately and its dialogue cannot cut the report.
+    const message=(feedback ? feedback+' ' : '')+'You are down. Waking up in the hospital. 500 CC gone to the bill.';
+    go(story.knockoutGoto || 'hospital',message);
   }
 
   /* v4.0: Case journal — quest/clue recap, Hero's Call style (J key) */
