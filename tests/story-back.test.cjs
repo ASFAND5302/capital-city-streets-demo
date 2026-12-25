@@ -37,7 +37,7 @@ const ok=(v,m)=>{assert.ok(v,m);checks++;};
 async function settle(){for(let i=0;i<25;i++)await Promise.resolve();}
 async function advance(ms){now+=ms;for(const [id,t]of [...timers])if(t.at<=now){timers.delete(id);t.f();}await settle();}
 async function scene(id){g._show(id);await settle();await advance(500);}
-async function choose(label){const n=story.scenes[g._current().scene].nodes[g._current().nodeIndex];const c=n.choices.find(c=>c.label.includes(label));assert.ok(c,label);g._pick(c);await advance(40);await advance(500);}
+async function choose(label){g.handleStoryPrompt('j');await settle();const n=story.scenes[g._current().scene].nodes[g._current().nodeIndex];const c=n.choices.find(c=>c.label.includes(label));assert.ok(c,label);g._pick(c);await advance(40);await advance(500);}
 function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=false;g._set(story);}
 (async()=>{
  reset();await scene('intro');
@@ -53,18 +53,18 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  await choose('buffalo');ok(e.state.cc===950 && e.state.flags.gritBuff,'purchase works');
  ok(e.state.storyHistory.length===0,'self-loop does not create useless back entry');
  await choose('Listen to the counter');ok(g._current().scene==='corner_rumor','store forward choice');
- const rumorFlags=JSON.stringify(e.state.flags);g.back();await settle();await advance(500);
+ const rumorFlags=JSON.stringify(e.state.flags);g.handleStoryPrompt('j');g.back();await settle();await advance(500);
  ok(g._current().scene==='corner_store','back returns to actual previous store');
  ok(e.state.cc===950&&e.state.flags.gritBuff&&JSON.stringify(e.state.flags)===rumorFlags,'back retains purchase and clues');
  ok(el('choices').children.some(b=>b.dataset.label.includes('Haggle')),'other store action remains explorable');
  await choose('Haggle');await choose('Guess: three');const earned=e.state.cc;
- ok(e.state.flags.storeTape,'tape clue acquired');g.back();await settle();await advance(500);await choose('Guess: three');
+ ok(e.state.flags.storeTape,'tape clue acquired');g.handleStoryPrompt('j');g.back();await settle();await advance(500);await choose('Guess: three');
  ok(e.state.cc===earned,'back/replay cannot farm tape payout');
  // v5.6: exploration is usable in the engine, not just linked in JSON.
  reset();e.apply({cc:1000});await scene('corner_store');
  await choose('Inspect the delivery');ok(e.state.flags.storeDelivery,'store evidence discovered on entry');
  g._key('journal');ok(spoken.at(-1).includes('copied Velvet collection slip'),'new evidence in spoken journal');
- g.back();await settle();await advance(500);ok(g._current().scene==='corner_store'&&e.state.flags.storeDelivery,'back keeps new evidence');
+ g.handleStoryPrompt('j');g.back();await settle();await advance(500);ok(g._current().scene==='corner_store'&&e.state.flags.storeDelivery,'back keeps new evidence');
  await choose('buffalo');await choose('Listen to the counter');
  ok(e.state.flags.harborHint&&e.state.flags.gritBuff,'food and conversation both retained');
  await choose('Stay in the store');ok(g._current().scene==='corner_store','rumor has explicit store return');
@@ -95,13 +95,13 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  await scene('bonnie_damaged');await choose('Ask Bonnie and Tess');
  ok(e.state.cc===2000&&e.state.flags.bonnieChecked&&!e.state.flags.nuclear&&!e.state.flags.patched,'damage inquiry does not authorize or charge repair');
  await choose('Return to the repair');ok(el('choices').children.some(b=>b.dataset.label.includes('1,500')),'paid repair still offered when affordable');
- await choose('Authorize nuclear');ok(e.state.cc===500,'repair charges once');g.back();await settle();await advance(500);await choose('Authorize nuclear');
+ await choose('Authorize nuclear');ok(e.state.cc===500,'repair charges once');g.handleStoryPrompt('j');g.back();await settle();await advance(500);await choose('Authorize nuclear');
  ok(e.state.cc===500,'repair revisit cannot charge twice');
  reset();await scene('bonnie_damaged');await choose('Ask Bonnie and Tess');await choose('Return to the repair');
  ok(el('choices').children.some(b=>b.dataset.label==='Patch her with street plating'),'free repair remains available');
  reset();await scene('pier');await choose('Ask Marlow');ok(e.state.flags.marlowAccount,'Marlow account logged');await choose('Inspect the public');
  ok(e.state.flags.harborFees,'harbor billing clue collected');g._key('journal');ok(spoken.at(-1).includes('copied harbor billing reference'),'harbor evidence in spoken journal');
- g.back();await settle();await advance(500);ok(g._current().scene==='marlow_account'&&e.state.flags.harborFees,'back retains harbor clue');
+ g.handleStoryPrompt('j');g.back();await settle();await advance(500);ok(g._current().scene==='marlow_account'&&e.state.flags.harborFees,'back retains harbor clue');
  await choose('Return to Marlow');ok(g._current().scene==='pier','Marlow conversation returns to boarding choices');
  await scene('island_arrive');await choose('Walk the public');ok(e.state.flags.islandWorkers,'island life moment');await choose('Return to the casino entrance');
  ok(g._current().scene==='island_arrive','promenade rejoins casino path');
@@ -129,7 +129,7 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  ok(e.state.flags.evidenceCompared&&e.state.flags.ledger&&!e.state.flags.deduceHit&&!e.state.flags.ledgerCipher,'evidence review preserves ledger without solving puzzles');
  ok(spoken.slice(spokenFrom).some(t=>t.includes('copied store slip'))&&spoken.slice(spokenFrom).some(t=>t.includes('harbor billing reference')),'found clues appear in conditional crosscheck dialogue');
  g._key('journal');ok(spoken.at(-1).includes('safehouse evidence review'),'new review journal name');
- g.back();await settle();await advance(500);ok(g._current().scene==='hitmen_board'&&e.state.flags.evidenceCompared,'back retains review discovery');
+ g.handleStoryPrompt('j');g.back();await settle();await advance(500);ok(g._current().scene==='hitmen_board'&&e.state.flags.evidenceCompared,'back retains review discovery');
  await choose('Check the plan with Nyx');ok(e.state.flags.nyxPrepared,'Nyx preparation logged');await choose('Return to the five');
  ok(g._current().scene==='hitmen_board'&&e.state.cc===0&&e.state.health===100,'safehouse exploration has no numeric effects');
  reset();await scene('hitmen_board');e.apply({setFlag:'ledger'});await scene('hitmen_board');spokenFrom=spoken.length;await choose('Compare the recovered');
@@ -149,7 +149,7 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  ok(g._current().scene==='gate_quiet'&&e.state.health===100&&e.state.heat===0,'patrol pause does not cross or inflict effects');
  await choose('Cross on the six');await choose('Listen from the edge');ok(e.state.flags.quartetHeard&&!e.state.flags.toastTell&&!e.state.flags.guestCipher,'music moment does not solve ballroom puzzles');await choose('Return to the ballroom');
  await choose('Read the charity program');ok(e.state.flags.galaProgram&&!e.state.flags.guestCipher,'program note is not guest cipher solution');
- g._key('journal');ok(spoken.at(-1).includes('charity-program heading'),'new program note in spoken journal');g.back();await settle();await advance(500);
+ g._key('journal');ok(spoken.at(-1).includes('charity-program heading'),'new program note in spoken journal');g.handleStoryPrompt('j');g.handleStoryPrompt('j');g.back();await settle();await advance(500);
  ok(g._current().scene==='gala1'&&e.state.flags.galaProgram,'back retains program discovery');
  await choose('Take them in the waltz');await choose('Use the steam cover');
  ok(e.state.flags.serviceObserved&&!e.state.flags.studyLock&&g._current().scene==='service_alcove','service observation does not open private door');await choose('Return immediately');
@@ -191,7 +191,7 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  g._key('journal');ok(spoken.at(-1).includes('Black Bears versus Savages'),'cruising discoveries in spoken journal');
  e.save();const savedCruise=storage.get('ccs-save');g.toMenu();e.load();g.play(e.state.scene);await settle();await advance(500);
  ok(g._current().scene==='cruise_football_play'&&e.state.flags.cruiseFootball,'continue resumes within story drive');
- g.back();await settle();await advance(500);ok(g._current().scene==='cruise_football','Go back restores previous cruise stop');
+ g.handleStoryPrompt('j');g.back();await settle();await advance(500);ok(g._current().scene==='cruise_football','Go back restores previous cruise stop');
  await choose('Finish cruising');ok(g._current().scene==='southside_arrive','cruise continues to original Southside story');
  ok(e.state.cc===1234&&e.state.health===88&&e.state.heat===2,'cruising has no money, health or heat effects');
  ok(storage.get('ccs-city')===walkingBeforeCruise,'story drive leaves free-roam position and marker unchanged');
@@ -225,12 +225,12 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  const fixture={scenes:{a:{location:'A',nodes:[{choices:[{label:'Pay and enter',goto:'b',effects:{cc:-50,health:-5,addItem:'pass'},chance:{fail:0}}]}]},b:{location:'B',nodes:[{choices:[{label:'Stay',goto:'b'}]}]}}};
  reset();g._set(fixture);e.apply({cc:200});g._show('a');await settle();await advance(500);const pay=fixture.scenes.a.nodes[0].choices[0];
  g._pick(pay);await advance(40);await advance(500);ok(e.state.cc===150&&e.state.health===95,'initial cost and damage apply');
- g.back();await settle();await advance(500);g._pick(pay);await advance(40);await advance(500);
+ g.handleStoryPrompt('j');g.back();await settle();await advance(500);g._pick(pay);await advance(40);await advance(500);
  ok(e.state.cc===150&&e.state.health===95&&e.state.items.length===1,'revisit has no duplicate cost/damage/items');
  // History survives actual serialise/load, and new games clear it.
  e.save();e.reset(); // reset removes save; retain a copy first via explicit capture below
  reset();await scene('corner_store');await choose('Haggle');e.save();const saved=storage.get('ccs-save');
- e.reset();storage.set('ccs-save',saved);ok(e.load(),'save reload');g.play(e.state.scene);await settle();await advance(500);g.back();await settle();await advance(500);
+ e.reset();storage.set('ccs-save',saved);ok(e.load(),'save reload');g.play(e.state.scene);await settle();await advance(500);g.handleStoryPrompt('j');g.back();await settle();await advance(500);
  ok(g._current().scene==='corner_store','saved previous scene restored after continue');
  e.state.storyHistory=[{scene:'deleted',nodeIndex:0},null,{scene:'intro',nodeIndex:999}];
  ok(g._history().length===0,'invalid old history entries dropped');
@@ -238,23 +238,23 @@ function reset(){heldSpeech=null;e.reset();timers.clear();el('game').hidden=fals
  // Multi-node continue and backward navigation.
  const multi={scenes:{a:{location:'A',nodes:[{choices:[]},{choices:[{label:'Next',goto:'b'}]}]},b:{nodes:[{choices:[]}]}}};
  g._set(multi);g._show('a',1);await settle();e.save();g.play('a');await settle();ok(g._current().nodeIndex===1,'continue keeps node index');
- g._go('b');await settle();await advance(500);g.back();await settle();ok(g._current().scene==='a'&&g._current().nodeIndex===1,'back keeps node index');
+ g._go('b');await settle();await advance(500);g.handleStoryPrompt('j');g.back();await settle();ok(g._current().scene==='a'&&g._current().nodeIndex===1,'back keeps node index');
  // Wrong self-loop guesses still have their original penalty on every attempt.
  reset();e.apply({cc:100});await scene('alley_dice');await choose('Call high');await choose('Call high');ok(e.state.cc===60,'wrong self-loop penalties remain active');
  // Narration that resolves after Back must not repaint old options.
  reset();await scene('corner_store');g._go('store_haggle');await settle();await advance(500);
  let resolve;heldSpeech=new Promise(r=>resolve=r);g._show('store_haggle');await settle();
- g.back();heldSpeech=null;resolve();await settle();await advance(500);
+ g.handleStoryPrompt('j');g.back();heldSpeech=null;resolve();await settle();await advance(500);
  ok(g._current().scene==='corner_store','back works during narration');
  ok(el('choices').children.some(b=>b.dataset.label.includes('Haggle')),'stale narration cannot replace returned scene options');
  // A queued forward transition cannot fire after the player goes back.
  reset();await scene('corner_store');await choose('Haggle');
  const choice=story.scenes.store_haggle.nodes[0].choices.find(c=>c.label==='Guess: three');
- g._pick(choice);g.back();await settle();await advance(1000);
+ g._pick(choice);g.handleStoryPrompt('j');g.back();await settle();await advance(1000);
  ok(g._current().scene==='corner_store','queued old transition cancelled after back');
  // Repeated back keystrokes/clicks do not jump through multiple scenes.
  reset();await scene('corner_store');g._go('store_haggle');await settle();g._go('corner_rumor');await settle();await advance(500);
- g.back();g.back();await settle();ok(g._current().scene==='store_haggle','back double-click guarded');
+ g.handleStoryPrompt('j');g.back();g.handleStoryPrompt('j');g.back();await settle();ok(g._current().scene==='store_haggle','back double-click guarded');
  // Failed risk attempts are not completed and still incur penalties.
  reset();const risk={scenes:{a:{nodes:[{choices:[{label:'Try lock',goto:'b',chance:{fail:1,failGoto:'a',failEffects:{health:-10}}}]}]},b:{nodes:[{choices:[]}]}}};
  g._set(risk);g._show('a');await settle();await advance(500);const rc=risk.scenes.a.nodes[0].choices[0];

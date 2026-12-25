@@ -385,6 +385,13 @@
       <div id="subtitle" aria-live="polite"></div>
     </main>
 
+    <section id="story-prompt" role="dialog" aria-modal="true" aria-labelledby="story-prompt-title" aria-describedby="story-prompt-text" hidden style="position:fixed;z-index:20000;top:12%;left:5%;width:90%;max-height:76vh;overflow:auto;box-sizing:border-box;padding:24px;background:#101820;color:#fff;border:2px solid #f5b942;">
+      <h2 id="story-prompt-title"></h2>
+      <p id="story-prompt-text"></p>
+      <button id="story-prompt-resume" type="button" style="padding:14px;margin:6px;">Keep playing</button>
+      <button id="story-prompt-confirm" type="button" style="padding:14px;margin:6px;">Return to main menu</button>
+    </section>
+
     <!-- Choices -->
     <nav id="choices" aria-label="Choices"></nav>
 

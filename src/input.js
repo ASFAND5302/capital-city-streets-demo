@@ -87,6 +87,8 @@ const Input = (() => {
       return;
     }
 
+    // A4: a prompt owns input before choice keys, skip, and held Enter.
+    if (Game.handleStoryPrompt?.(e.key,e.repeat)) {e.preventDefault();return;}
     // ---- story mode ----
     // v5.3: toggles fire once per press — holding T/H/F/E/J/R must not flap or spam
     if (e.repeat && !['ArrowUp', 'ArrowDown', 'w', 'W', 's', 'S', 'Enter', ' '].includes(e.key)) return;

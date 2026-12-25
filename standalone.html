@@ -10912,6 +10912,13 @@ body.high-contrast .city-interaction { color: #fff; background: #000; border-col
       <div id="subtitle" aria-live="polite"></div>
     </main>
 
+    <section id="story-prompt" role="dialog" aria-modal="true" aria-labelledby="story-prompt-title" aria-describedby="story-prompt-text" hidden style="position:fixed;z-index:20000;top:12%;left:5%;width:90%;max-height:76vh;overflow:auto;box-sizing:border-box;padding:24px;background:#101820;color:#fff;border:2px solid #f5b942;">
+      <h2 id="story-prompt-title"></h2>
+      <p id="story-prompt-text"></p>
+      <button id="story-prompt-resume" type="button" style="padding:14px;margin:6px;">Keep playing</button>
+      <button id="story-prompt-confirm" type="button" style="padding:14px;margin:6px;">Return to main menu</button>
+    </section>
+
     <!-- Choices -->
     <nav id="choices" aria-label="Choices"></nav>
 
@@ -14851,6 +14858,8 @@ const Input = (() => {
       return;
     }
 
+    // A4: a prompt owns input before choice keys, skip, and held Enter.
+    if (Game.handleStoryPrompt?.(e.key,e.repeat)) {e.preventDefault();return;}
     // ---- story mode ----
     // v5.3: toggles fire once per press — holding T/H/F/E/J/R must not flap or spam
     if (e.repeat && !['ArrowUp', 'ArrowDown', 'w', 'W', 's', 'S', 'Enter', ' '].includes(e.key)) return;
@@ -15050,7 +15059,7 @@ const Economy = (() => {
 /* === src/game.js === */
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.21 — A3 safe Continue focus and explicit save-reset confirmation.
+   v5.22 — A4 modal narration pause for exit and journal.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -15088,6 +15097,7 @@ const Game = (() => {
   let skipping = false;
   let armed = false;        // Esc-to-menu confirmation state
   let armTimer = null;
+  let storyPrompt = null, narrationCursor = 0, lastCaption = null;
   let lastChapter = -1;
   let lastAmb = null;
   let lastLocation = null;
@@ -15280,6 +15290,7 @@ const Game = (() => {
     button.title = previous ? 'Go back to ' + (story.scenes[previous.scene].location || previous.scene) + ' (Alt + Left Arrow)' : 'No previous scene in this saved trail yet';
   }
   function back() {
+    if (storyPrompt) return;
     if ($('#game').hidden) return;
     if (Date.now() - lastBackAt < 350) return;
     const previous = history().pop();
@@ -15299,6 +15310,7 @@ const Game = (() => {
 
   /* ---------- scene / node runner - HAR CHAPTER KI APNI VIBE ---------- */
   function showScene(sceneId, nodeIndex = 0) {
+    dismissStoryPrompt(false);
     const scene = story.scenes[sceneId];
     if (!scene || !scene.nodes[nodeIndex]) { console.error('Missing scene/node:', sceneId, nodeIndex); return; }
     cancelOptions();
@@ -15470,6 +15482,7 @@ const Game = (() => {
 
   /* Skip - PREMIUM FIX: hard stop */
   function skip() {
+    if (storyPrompt) return;
     if (speaking) {
       skipping = true;
       try { if (typeof TTS !== 'undefined') { if (TTS.hardStop) TTS.hardStop(); else TTS.stop(); } } catch (e) {}
@@ -15478,7 +15491,7 @@ const Game = (() => {
     }
   }
 
-  async function runNode() {
+  async function runNode(startLine = 0, resumed = false) {
     const thisRun = ++runId;
     armed = false;   // any forward progress cancels the exit prompt
     skipping = false;
@@ -15505,12 +15518,15 @@ const Game = (() => {
       const names = { sea: 'coastal mix', boat_upbeat: 'upbeat drive mix', midtown: 'late-night city mix' };
       lines.push({ speaker: 'glasses', text: `Selected boat radio: ${names[radio.mood] || names.sea}, ${radio.boosted ? 'raised boat-only mix' : 'normal level'}. Master volume and speech ducking still apply.` });
     }
-    for (const line of lines) {
+    for (let lineIndex=startLine; lineIndex<lines.length; lineIndex++) {
+      const line=lines[lineIndex];
+      narrationCursor=lineIndex;
       if (thisRun !== runId) return;
       if (line.condition && !Economy.test(line.condition)) continue;
       const c = charOf(line.speaker);
+      lastCaption={speaker:line.speaker,text:line.text};
       showCaption(line.speaker, line.text);
-      logLine(line.speaker, line.text);
+      if (!(resumed && lineIndex===startLine)) logLine(line.speaker, line.text);
       // Pass character id to TTS for RealVoices (real human, not computer)
       const voiceProfile = { ...(c.voice || {}), _charId: line.speaker, _voiceFile: line.voiceFile ?? null };
       // Spatial: character voice from its 3D position
@@ -15663,6 +15679,7 @@ const Game = (() => {
   }
 
   function toMenu() {
+    dismissStoryPrompt(false);
     if (Music.setSceneBoost) Music.setSceneBoost(1);
     runId++;
     speaking = false;
@@ -15678,6 +15695,7 @@ const Game = (() => {
   }
 
   function pick(choice) {
+    if (storyPrompt) return;
     if (speaking) return;
     if (picking) return; // v4.0: one pick only — Enter+click can never double-fire
     // v4.1: ignore input for a beat after options appear — holding Enter to
@@ -16015,6 +16033,53 @@ const Game = (() => {
     guestCipher: "Wexler's table cipher", bounty_mug: 'bounty: the Mirror Mugger',
     bounty_arson: 'bounty: the Dock Arsonist', bounty_pick: 'bounty: the Velvet Pickpocket',
   };
+  function openStoryPrompt(kind, message) {
+    if ($('#game').hidden || storyPrompt || picking) return;
+    storyPrompt={kind,wasSpeaking:speaking,cursor:narrationCursor,origin:document.activeElement,caption:lastCaption};
+    runId++; // invalidate the interrupted async runner BEFORE resolving its speech
+    cancelOptions();clearTimeout(armTimer);armed=kind==='exit';
+    speaking=false;skipping=false;
+    try { TTS.hardStop ? TTS.hardStop() : TTS.stop(); } catch(e){}
+    try { if(typeof RealVoices!=='undefined')RealVoices.stop(); }catch(e){}
+    clearInterval(typeTimer);
+    $('#choices').hidden=true;
+    $('#story-prompt-title').textContent=kind==='exit'?'Return to main menu?':'Case journal';
+    $('#story-prompt-text').textContent=message;
+    $('#story-prompt-confirm').hidden=kind!=='exit';
+    $('#story-prompt-resume').textContent=kind==='exit'?'Keep playing':'Resume story';
+    $('#story-prompt-confirm').onclick=()=>{if(storyPrompt?.kind==='exit')toMenu();};
+    $('#story-prompt-resume').onclick=()=>dismissStoryPrompt(true);
+    $('#story-prompt').hidden=false;
+    (kind==='exit'?$('#story-prompt-confirm'):$('#story-prompt-resume')).focus();
+    try { TTS.interrupt(message,{_skipReal:true}); }catch(e){}
+  }
+  function dismissStoryPrompt(resume=true) {
+    const previous=storyPrompt;storyPrompt=null;armed=false;clearTimeout(armTimer);
+    $('#story-prompt').hidden=true;$('#choices').hidden=false;
+    if(!previous || !resume)return;
+    try { TTS.hardStop ? TTS.hardStop() : TTS.stop(); }catch(e){}
+    if(previous.wasSpeaking){$('#stage').focus();runNode(previous.cursor,true);}
+    else {
+      if(previous.caption)showCaption(previous.caption.speaker,previous.caption.text);
+      if(previous.origin?.isConnected)previous.origin.focus();else $('#stage').focus();
+    }
+  }
+  function handleStoryPrompt(key,repeat=false) {
+    if(!storyPrompt)return false;
+    if(repeat)return true;
+    if(key==='Escape'||key==='j'||key==='J'){dismissStoryPrompt(true);return true;}
+    if(key==='Enter'||key===' '){
+      if(storyPrompt.kind==='exit' && document.activeElement!==$('#story-prompt-resume'))toMenu();else dismissStoryPrompt(true);
+      return true;
+    }
+    if(['Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','W','s','S'].includes(key)){
+      if(storyPrompt.kind==='exit'){
+        const a=$('#story-prompt-resume'),b=$('#story-prompt-confirm');(document.activeElement===a?b:a).focus();
+      }else $('#story-prompt-resume').focus();
+    }else if(key==='r'||key==='R'){try{TTS.replay();}catch(e){}}
+    return true;
+  }
+
   function journal() {
     const s = Economy.state;
     const sc = current.scene ? story.scenes[current.scene] : null;
@@ -16024,8 +16089,7 @@ const Game = (() => {
       `Standing in ${sc ? (sc.location || 'the city') : 'the city'}. ` +
       `Clues found: ${found.length ? found.map(f => CLUE_NAMES[f]).join(', ') : 'none yet'}. ` +
       `Carrying ${items}. ${s.cc.toLocaleString()} CC, health ${s.health} of ${s.maxHealth}, heat ${s.heat}.`;
-    try { showCaption('glasses', line); } catch (e) {}
-    try { TTS.interrupt(line, { _skipReal: true }); } catch (e) {}
+    openStoryPrompt('journal',line+' Press Enter, J or Escape to resume your story.');
   }
   function repeatOptions() {
     if ($('#game').hidden) return;
@@ -16047,22 +16111,11 @@ const Game = (() => {
 
   /* ---------- global toggles - PROFESSIONAL BLIND GAME ---------- */
   function globalKey(key) {
+    if(storyPrompt && key!=='escape'){if(key==='journal')dismissStoryPrompt(true);return;}
     if (key === 'storyBack') { back(); return; }
     if (key === 'escape') {
-      if ($('#game').hidden) return;
-      if (!armed) {
-        armed = true;
-        clearTimeout(armTimer);
-        armTimer = setTimeout(() => { armed = false; }, 7000);
-        const msg = 'Press Enter to return to the main menu. Press Escape again to keep playing.';
-        showCaption('glasses', msg);
-        try { if (typeof RealVoices !== 'undefined') RealVoices.stop(); } catch (e) {}
-        TTS.interrupt(msg, { _skipReal: true });
-      } else {
-        armed = false;
-        clearTimeout(armTimer);
-        TTS.interrupt('Continuing your case.', { _skipReal: true });
-      }
+      if(storyPrompt){dismissStoryPrompt(true);return;}
+      openStoryPrompt('exit','Press Enter to return to the main menu. Press Escape again to keep playing. You can also use the Keep playing or Return to main menu buttons.');
       return;
     }
     if (key === 'focusMode') {
@@ -16151,6 +16204,7 @@ const Game = (() => {
 
   /** BUG FIX v2.1: Enter story - hard stop ALL music/ambience, no lobby overlap, no double voice */
   function play(sceneId, fresh = false) {
+    dismissStoryPrompt(false);
     cancelOptions();
     runId++;
     speaking = false;
@@ -16202,7 +16256,7 @@ const Game = (() => {
     }
   }
 
-  return { boot, play, toMenu, cancelOptions, exitArmed: () => armed, doExit: () => { armed = false; toMenu(); },
+  return { boot, play, toMenu, cancelOptions, handleStoryPrompt, exitArmed: () => armed, doExit: () => { armed = false; toMenu(); },
            back, skip, isSpeaking: () => speaking, chars: () => chars, story: () => story };
 })();
 </script>
