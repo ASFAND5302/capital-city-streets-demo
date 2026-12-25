@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.25 — B7 actual damage/remaining-health feedback before scene narration.
+   v5.26 — B8 successful first-round block confirms and advances.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -889,7 +889,8 @@ const Game = (() => {
       }
     }
 
-    const feedback=damageFeedback(healthBefore);
+    // Optional authored success feedback uses the same awaited TTS-only prelude.
+    const feedback=damageFeedback(healthBefore) || (typeof choice.successText==='string' ? choice.successText : null);
     if (Economy.state.health <= 0) return knockedOut(feedback);
     // BUG FIX v2.2: Small delay to ensure TTS fully stopped before next line - prevents double voice
     const transitionRun = runId;

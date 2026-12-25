@@ -1754,7 +1754,7 @@ body.high-contrast .city-interaction { color: #fff; background: #000; border-col
             },
             {
               "label": "Block it",
-              "goto": "fight_r1",
+              "goto": "fight_r2",
               "chance": {
                 "fail": 0.5,
                 "failEffects": {
@@ -1762,7 +1762,8 @@ body.high-contrast .city-interaction { color: #fff; background: #000; border-col
                 },
                 "failGoto": "fight_r1"
               },
-              "sfx": "block"
+              "sfx": "block",
+              "successText": "You block the high hook and counter into his ribs. The first defender drops. Round two."
             },
             {
               "label": "Wild haymaker",
@@ -15062,7 +15063,7 @@ const Economy = (() => {
 /* === src/game.js === */
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.25 — B7 actual damage/remaining-health feedback before scene narration.
+   v5.26 — B8 successful first-round block confirms and advances.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -15951,7 +15952,8 @@ const Game = (() => {
       }
     }
 
-    const feedback=damageFeedback(healthBefore);
+    // Optional authored success feedback uses the same awaited TTS-only prelude.
+    const feedback=damageFeedback(healthBefore) || (typeof choice.successText==='string' ? choice.successText : null);
     if (Economy.state.health <= 0) return knockedOut(feedback);
     // BUG FIX v2.2: Small delay to ensure TTS fully stopped before next line - prevents double voice
     const transitionRun = runId;

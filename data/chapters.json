@@ -798,7 +798,7 @@
             },
             {
               "label": "Block it",
-              "goto": "fight_r1",
+              "goto": "fight_r2",
               "chance": {
                 "fail": 0.5,
                 "failEffects": {
@@ -806,7 +806,8 @@
                 },
                 "failGoto": "fight_r1"
               },
-              "sfx": "block"
+              "sfx": "block",
+              "successText": "You block the high hook and counter into his ribs. The first defender drops. Round two."
             },
             {
               "label": "Wild haymaker",
