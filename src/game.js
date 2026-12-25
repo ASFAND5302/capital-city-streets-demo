@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.19 — A1 explicit story recordings; safe full-caption TTS fallback.
+   v5.20 — A2 chapter-correct hospital recovery.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -879,11 +879,28 @@ const Game = (() => {
     // BUG FIX v2.2: Small delay to ensure TTS fully stopped before next line - prevents double voice
     const transitionRun = runId;
     setTimeout(() => {
-      if (transitionRun === runId && !$('#game').hidden) go(choice.goto);
+      if (transitionRun === runId && !$('#game').hidden) go(current.scene === 'hospital' && choice.recoveryReturn === true ? recoveryEntry() : choice.goto);
     }, 35);
   }
 
+  const CHAPTER_STARTS = Object.freeze({1:'intro',2:'ch2_drive',3:'c3_open',4:'c4_open',5:'c5_open'});
+  function recoveryEntry() {
+    const saved = Economy.state.hospitalReturn;
+    if (Object.values(CHAPTER_STARTS).includes(saved) && story.scenes[saved]) return saved;
+    // Old hospital saves have no return receipt: prefer the latest real chapter
+    // in their saved trail, then the progression state, never arbitrary save URLs.
+    const trail = history();
+    for (let i=trail.length-1;i>=0;i--) {
+      const entry = CHAPTER_STARTS[story.scenes[trail[i]?.scene]?.chapter];
+      if (entry && story.scenes[entry]) return entry;
+    }
+    const level = Math.max(1,Math.min(5,Math.floor(Economy.state.level || 1)));
+    return CHAPTER_STARTS[level===1 && Economy.state.flags.ch2_started ? 2 : level];
+  }
+
   function knockedOut() {
+    const chapter = story.scenes[current.scene]?.chapter;
+    Economy.state.hospitalReturn = CHAPTER_STARTS[chapter] || recoveryEntry();
     Economy.apply({ health: 100 - Economy.state.health, cc: -Math.min(500, Economy.state.cc) });
     TTS.speak('You are down. Waking up in the hospital. 500 CC gone to the bill.', {});
     go(story.knockoutGoto || 'hospital');

@@ -2189,19 +2189,9 @@
           ],
           "choices": [
             {
-              "label": "Return to the Southside",
-              "goto": "southside_arrive",
-              "condition": {
-                "flag": "ch2_started"
-              },
-              "sfx": "door"
-            },
-            {
-              "label": "Return to Salena's street",
-              "goto": "apartment_ext",
-              "condition": {
-                "notFlag": "ch2_started"
-              },
+              "label": "Return to the opening of your current chapter",
+              "goto": "intro",
+              "recoveryReturn": true,
               "sfx": "door"
             }
           ]
