@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.20 — A2 chapter-correct hospital recovery.
+   v5.21 — A3 safe Continue focus and explicit save-reset confirmation.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.

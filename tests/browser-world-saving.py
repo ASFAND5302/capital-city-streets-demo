@@ -45,7 +45,7 @@ async def main():
   await p.keyboard.press('Escape');await p.locator('[data-action="continue"]').click();await p.wait_for_function('!Game.isSpeaking()&&Economy.state.scene==="corner_store"')
   check((await snap())['flags']['cache_greenhouse_bench'],'Continue resumes story without losing world rewards')
   # Fresh shared case reset clears city receipts/cursor as explicitly advertised.
-  await p.evaluate('Game.toMenu()');await p.locator('[data-action="start"]').click();await p.wait_for_function('!Game.isSpeaking()&&Economy.state.scene==="intro"')
+  await p.evaluate('Game.toMenu()');await p.locator('[data-action="start"]').click();await p.wait_for_timeout(500);await p.locator('#reset-confirm').click();await p.wait_for_function('!Game.isSpeaking()&&Economy.state.scene==="intro"')
   check(await p.evaluate('Economy.state.world===null&&!localStorage.getItem("ccs-city")&&!localStorage.getItem("ccs-city-starter")'),'new case clears old city state and starter receipt')
   # Create a city-only profile, whose Continue should return to the city.
   await p.evaluate('Game.toMenu();Economy.reset();Menu.open()');await explore();s=await snap();check(s['cc']==500 and s['world']['starterGranted'],'fresh city stake is saved')

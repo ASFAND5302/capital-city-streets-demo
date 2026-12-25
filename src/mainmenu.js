@@ -17,16 +17,44 @@ const Menu = (() => {
   const MENU_VOICE = { pitch: 1.15, rate: 1.12, slot: 0, _skipReal: true }; // FIXED: instant TTS for menu, no RealVoices lookup delay
 
   let welcomed = false;
+  let pendingReset = null, launching = false, menuEpoch = 0;
+  function defaultMenuFocus() {
+    const cont = $('#menu-continue');
+    return cont && !cont.disabled ? cont : $('#lobby-menu .menu-btn:not(:disabled)');
+  }
+  function requestReset(label, launch) {
+    if (pendingReset || launching) return;
+    pendingReset = {panel:visiblePanel().id, origin:document.activeElement, launch, at:Date.now()};
+    showPanel('#reset-confirm-panel');
+    const text = `${label} replaces your current shared save, including story and city progress. Choose Confirm to start, or Cancel to keep your saved game. Cancel is selected.`;
+    $('#reset-confirm-description').textContent=text;
+    $('#reset-cancel').focus();
+    TTS.interrupt(text, MENU_VOICE);
+  }
+  function resolveReset(confirm) {
+    const request=pendingReset;
+    if (!request || launching) return;
+    if (confirm && Date.now()-request.at<450) return;
+    pendingReset=null;
+    showPanel('#'+request.panel);
+    if (confirm) { launching=true; request.launch(); }
+    else {
+      if(request.origin?.isConnected)request.origin.focus();else defaultMenuFocus()?.focus();
+      TTS.interrupt('Cancelled. Your saved progress is unchanged.', MENU_VOICE);
+    }
+  }
+
 
   /* ---------- panel visibility ---------- */
   function showPanel(id) {
-    ['#menu-list-wrap', '#settings-panel', '#credits-panel', '#quit-panel', '#chapters-panel'].forEach(s => {
+    ['#menu-list-wrap', '#settings-panel', '#credits-panel', '#quit-panel', '#chapters-panel', '#reset-confirm-panel'].forEach(s => {
       const el = $(s);
       if (el) el.hidden = (s !== id);
     });
   }
 
   function visiblePanel() {
+    if (!$('#reset-confirm-panel').hidden) return $('#reset-confirm-panel');
     if (!$('#settings-panel').hidden) return $('#settings-panel');
     if (!$('#credits-panel').hidden) return $('#credits-panel');
     if (!$('#quit-panel').hidden) return $('#quit-panel');
@@ -57,6 +85,7 @@ const Menu = (() => {
 
   /* ---------- open - BUG FIX v2.1 + PERFORMANCE v3.1: No lag, instant keys ---------- */
   function open() {
+    const epoch=++menuEpoch;pendingReset=null;launching=false;
     // Instant UI first - no lag
     layer().hidden = false;
     const gameEl = document.getElementById('game');
@@ -85,8 +114,8 @@ const Menu = (() => {
 
     // Focus first button instantly - keys work
     setTimeout(() => {
-      const first = document.querySelector('#lobby-menu .menu-btn:not(:disabled)');
-      if (first) first.focus();
+      if(epoch!==menuEpoch || pendingReset || launching || layer().hidden || visiblePanel().id!=='menu-list-wrap')return;
+      defaultMenuFocus()?.focus();
     }, 30);
 
     // Deferred heavy audio - prevents lag and UI stuck
@@ -140,6 +169,7 @@ const Menu = (() => {
       const once = () => {
         if (!welcomed) {
           welcomed = true;
+          if (pendingReset || launching) return;
           // Mobile: ensure audio unlocked before TTS
           if (isMobile) {
             try { if (TTS.unlockAudio) TTS.unlockAudio(); } catch (e) {}
@@ -161,6 +191,10 @@ const Menu = (() => {
 
   /* ---------- actions - BUG FIX v2.1: No double voice, no lobby music overlap ---------- */
   function doAction(action, el) {
+    if (action==='reset-cancel') {resolveReset(false);return;}
+    if (action==='reset-confirm') {resolveReset(true);return;}
+    if (pendingReset || launching) return;
+
     const hardStopAll = () => {
       // v5.3: one call — TTS.hardStop already stops RealVoices + cancels + unducks
       try { if (typeof TTS !== 'undefined') TTS.hardStop(); } catch (e) {}
@@ -174,14 +208,13 @@ const Menu = (() => {
     
     switch (action) {
       case 'start':
-        hardStopAll();
-        TTS.interrupt('Starting new case. Chapter One — The First Echo.', MENU_VOICE);
-        hardStopMusic();
-        Economy.reset();
-        setTimeout(() => {
-          hardStopAll();
-          Game.play('intro');
-        }, 600);
+        requestReset('Start a new case', () => {
+          hardStopAll();hardStopMusic();
+          Economy.reset();
+          TTS.interrupt('Starting new case. Chapter One — The First Echo.', MENU_VOICE);
+          const epoch=menuEpoch;
+          setTimeout(()=>{if(epoch!==menuEpoch)return;hardStopAll();Game.play('intro',true);},600);
+        });
         break;
       case 'continue':
         if (Economy.hasSave() && Economy.load()) {
@@ -239,7 +272,7 @@ const Menu = (() => {
       case 'back-main':
         showPanel('#menu-list-wrap');
         TTS.interrupt('Main menu.', MENU_VOICE);
-        $('#lobby-menu .menu-btn')?.focus();
+        defaultMenuFocus()?.focus();
         break;
     }
   }
@@ -369,6 +402,21 @@ const Menu = (() => {
     // Arrow-key navigation between focusable elements of the visible panel
     document.addEventListener('keydown', e => {
       if (layer().hidden) return;
+      if (pendingReset) {
+        if(e.repeat){e.preventDefault();return;}
+        if(e.key==='Escape'){e.preventDefault();resolveReset(false);return;}
+        if(['Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','W','s','S'].includes(e.key)){
+          e.preventDefault();const buttons=[$('#reset-cancel'),$('#reset-confirm')];
+          buttons[document.activeElement===buttons[0]?1:0].focus();return;
+        }
+        if(e.key==='Enter'||e.key===' '){
+          e.preventDefault();resolveReset(document.activeElement===$('#reset-confirm'));return;
+        }
+        // No background panel shortcuts while confirming.
+        return;
+      }
+      if(launching){e.preventDefault();return;}
+
       // v5.3: holding Enter/Space must not machine-gun menu buttons
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; }
       if (e.key === 'Escape') {
@@ -538,7 +586,11 @@ const CHAPTERS = {
   };
   function startChapter(n) {
     const c = CHAPTERS[n];
-    if (!c) return;
+    if (!c || pendingReset || launching) return;
+    requestReset(`Start Chapter ${n}`,()=>launchChapter(n));
+  }
+  function launchChapter(n) {
+    const c = CHAPTERS[n];
     const hardStopAll = () => {
       // v5.3: one call — TTS.hardStop already stops RealVoices + cancels + unducks
       try { if (typeof TTS !== 'undefined') TTS.hardStop(); } catch (e) {}
@@ -554,7 +606,9 @@ const CHAPTERS = {
     Economy.reset();
     Economy.apply({ cc: c.cc, level: c.level, setFlags: c.flags });
     TTS.interrupt(`Chapter ${n}. Rolling the opening scene.`, MENU_VOICE);
+    const epoch=menuEpoch;
     setTimeout(() => {
+      if(epoch!==menuEpoch)return;
       hardStopAll();
       Game.play(c.entry, true);
     }, 600);

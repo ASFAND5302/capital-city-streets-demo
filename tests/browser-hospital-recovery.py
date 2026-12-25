@@ -28,6 +28,6 @@ async def main():
     await p.locator('#choices button').filter(has_text='Return to the opening').wait_for(state='visible');check(await p.locator('#choices button').filter(has_text='Return to the opening').count()==1,'one recovery option after full reload')
     await p.wait_for_timeout(500);await p.locator('#choices button').filter(has_text='Return to the opening').click();await p.wait_for_function('(entry)=>Economy.state.scene===entry&&!Game.isSpeaking()',arg=entry);check(await p.evaluate('Economy.state.scene')==entry,'hospital returns to same chapter')
     check(await p.evaluate('Economy.state.cc')==200,'no second hospital charge')
-  await p.evaluate('Game.toMenu()');await p.locator('[data-action="chapters"]').click();await p.locator('[data-chapter="2"]').click();await p.wait_for_function('Economy.state.scene==="ch2_drive"&&!Game.isSpeaking()');check(await p.evaluate('Economy.state.flags.ch2_started===true'),'chapter menu seeds chapter two flag')
+  await p.evaluate('Game.toMenu()');await p.locator('[data-action="chapters"]').click();await p.locator('[data-chapter="2"]').click();await p.wait_for_timeout(500);await p.locator('#reset-confirm').click();await p.wait_for_function('Economy.state.scene==="ch2_drive"&&!Game.isSpeaking()');check(await p.evaluate('Economy.state.flags.ch2_started===true'),'chapter menu seeds chapter two flag')
   check(not errors,'no uncaught browser errors '+str(errors));print({'checks':checks,'knockouts':10,'errors':errors,'url':URL});await b.close()
 asyncio.run(main())

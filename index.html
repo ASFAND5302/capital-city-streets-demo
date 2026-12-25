@@ -133,6 +133,14 @@
         <p class="kbd-hint">↑ ↓ arrows or Tab · Enter to select · V = toggle voice</p>
       </div>
 
+      <!-- Shared-save reset confirmation: safe default is Cancel. -->
+      <section id="reset-confirm-panel" class="menu-panel" role="dialog" aria-modal="true" aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-description" hidden>
+        <h2 id="reset-confirm-title" class="panel-title">Replace saved progress?</h2>
+        <p id="reset-confirm-description"></p>
+        <button id="reset-cancel" class="menu-btn" type="button" data-action="reset-cancel" data-speak="Cancel. Keep saved progress.">Cancel — keep saved progress</button>
+        <button id="reset-confirm" class="menu-btn" type="button" data-action="reset-confirm" data-speak="Confirm. Replace saved progress and start.">Confirm — replace saved progress and start</button>
+      </section>
+
       <!-- Chapters panel -->
       <div id="chapters-panel" class="menu-panel" hidden aria-label="Chapter select">
         <div class="panel-top">
