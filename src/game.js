@@ -1,6 +1,6 @@
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.18 — open-world Step 6 persistent optional quests.
+   v5.19 — A1 explicit story recordings; safe full-caption TTS fallback.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -462,7 +462,7 @@ const Game = (() => {
       showCaption(line.speaker, line.text);
       logLine(line.speaker, line.text);
       // Pass character id to TTS for RealVoices (real human, not computer)
-      const voiceProfile = { ...(c.voice || {}), _charId: line.speaker };
+      const voiceProfile = { ...(c.voice || {}), _charId: line.speaker, _voiceFile: line.voiceFile ?? null };
       // Spatial: character voice from its 3D position
       if (typeof Spatial !== 'undefined' && line.speaker) {
         // Place stinger spatially
@@ -496,7 +496,7 @@ const Game = (() => {
         // Use real human voice if available, else computer TTS
         try {
           if (typeof RealVoices !== 'undefined' && RealVoices.isEnabled()) {
-            const realPlayed = await RealVoices.playReal(line.text, line.speaker);
+            const realPlayed = await RealVoices.playReal(line.text, line.speaker, line.voiceFile ?? null);
             if (thisRun !== runId) return;
             if (realPlayed === false) {
               await TTS.speak(line.text, voiceProfile);

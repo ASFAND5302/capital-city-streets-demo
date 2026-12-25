@@ -323,9 +323,9 @@ const TTS = (() => {
           try {
             if (typeof RealVoices !== 'undefined' && RealVoices.isEnabled() && !profile._skipReal) {
               const charId = profile._charId || null;
-              if (RealVoices.findRealFile(text, charId)) {
+              if (RealVoices.findRealFile(text, charId, profile._voiceFile)) {
                 isSpeakingReal = true;
-                Promise.resolve(RealVoices.playReal(text, charId)).then(played => {
+                Promise.resolve(RealVoices.playReal(text, charId, profile._voiceFile)).then(played => {
                   isSpeakingReal = false;
                   if (gen !== speakGen) { resolve(); return; }
                   if (played !== false) { duckAll(false); resolve(); return; }
