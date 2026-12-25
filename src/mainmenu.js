@@ -248,7 +248,7 @@ const Menu = (() => {
       case 'settings':
         showPanel('#settings-panel');
         syncSettings();
-        TTS.interrupt('Settings. Use arrow keys to move between options.', MENU_VOICE);
+        TTS.interrupt('Settings. Up and Down move between settings without changing values. Left and Right adjust the focused slider. Enter toggles a button. Escape returns to the main menu.', MENU_VOICE);
         $('#settings-panel').querySelector('button, input')?.focus();
         break;
       case 'howto':
@@ -429,8 +429,8 @@ const Menu = (() => {
       const down = ['ArrowDown', 's', 'S'].includes(e.key);
       const up = ['ArrowUp', 'w', 'W'].includes(e.key);
       if (!down && !up) return;
-      // Let the range slider keep its arrows when focused
-      if (document.activeElement?.type === 'range') return;
+      // A5: Up/Down navigate even on ranges; prevent their native value change.
+      // Left/Right never enter this branch and retain native range adjustment.
       e.preventDefault();
       const list = focusables(visiblePanel());
       if (!list.length) return;

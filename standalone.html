@@ -10707,6 +10707,7 @@ body.high-contrast .city-interaction { color: #fff; background: #000; border-col
             data-speak="Back. Return to main menu. Press Enter.">← Back</button>
           <h2 class="panel-title">Settings</h2>
         </div>
+        <p class="kbd-hint">Up/Down: move between settings · Left/Right: adjust slider · Enter: toggle button · Escape: main menu</p>
         <div class="setting-row">
           <span class="sicon" aria-hidden="true">🔊</span>
           <span class="slabel"><span class="sname">Smart Glasses narration</span>
@@ -15059,7 +15060,7 @@ const Economy = (() => {
 /* === src/game.js === */
 /* ============================================================
    CAPITAL CITY STREETS — src/game.js
-   v5.22 — A4 modal narration pause for exit and journal.
+   v5.23 — A5 settings arrows separate navigation and slider adjustment.
    Data-driven story engine. ALL story content lives in data/*.json.
    Nothing in this file should need editing to add chapters,
    scenes, characters, dialogue, or rewards.
@@ -19018,7 +19019,7 @@ const Menu = (() => {
       case 'settings':
         showPanel('#settings-panel');
         syncSettings();
-        TTS.interrupt('Settings. Use arrow keys to move between options.', MENU_VOICE);
+        TTS.interrupt('Settings. Up and Down move between settings without changing values. Left and Right adjust the focused slider. Enter toggles a button. Escape returns to the main menu.', MENU_VOICE);
         $('#settings-panel').querySelector('button, input')?.focus();
         break;
       case 'howto':
@@ -19199,8 +19200,8 @@ const Menu = (() => {
       const down = ['ArrowDown', 's', 'S'].includes(e.key);
       const up = ['ArrowUp', 'w', 'W'].includes(e.key);
       if (!down && !up) return;
-      // Let the range slider keep its arrows when focused
-      if (document.activeElement?.type === 'range') return;
+      // A5: Up/Down navigate even on ranges; prevent their native value change.
+      // Left/Right never enter this branch and retain native range adjustment.
       e.preventDefault();
       const list = focusables(visiblePanel());
       if (!list.length) return;
